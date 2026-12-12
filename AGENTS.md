@@ -58,9 +58,22 @@ feat(requests): add test-only switches for R3, R4 and R5
 - Tracing never blocks a turn, and nothing is sent to Langfuse unmasked.
 - Eval targets are never loosened to pass, and no model scores a case.
 
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npm run dev:test` | The dev server in test mode with the fixed date, on port 3000 |
+| `npm run typecheck` | Generates the route types, then type checks |
+| `npm run lint`, `npm run format` | ESLint, Prettier |
+| `npm run build` | Production build |
+| `npm run test:e2e` | The e2e tests, against the running dev server. Needs `AI_GATEWAY_API_KEY` in `.env.local` |
+| `npm run eval` | The eval suite, against the running dev server |
+
 ## Conventions
 
 - TypeScript, following the starter's layout, formatting and lint rules.
+- Cache Components is on. A `GET` route that reads the store calls `await connection()` first, or the build prerenders its answer. A page that reads the session does it inside `<Suspense>`.
+- The tests use the `e2e` runner, not Playwright. Its guide is in `.agents/skills/e2e/`.
 - Keep the seed ids, test ids, route paths and tool names exactly as SPEC.md has them; the tests depend on them.
 - No new dependency when the starter or the platform already covers it.
 - Add only the tests SPEC §10 lists and the eval cases SPEC §12 describes.
