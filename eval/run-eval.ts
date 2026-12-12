@@ -201,7 +201,7 @@ for (const file of [".env.local", ".env"]) {
 }
 
 const BASE = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
-const DEFAULT_MODELS = { agent: "claude-sonnet-5-5", guard: "claude-haiku-5-5" }; // lib/models.ts
+const DEFAULT_MODELS = { agent: "claude-haiku-5-5", guard: "claude-haiku-5-5" }; // lib/models.ts
 const GOLD_DIR = new URL("./gold/", import.meta.url);
 const REPORT = new URL("../reports/eval.json", import.meta.url);
 
