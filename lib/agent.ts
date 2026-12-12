@@ -19,6 +19,12 @@ const SYSTEM_PROMPT = [
   "When you open a request, tell the customer a person from our staff will review it.",
   "You may show the customer the details of their own orders that the tools return, such as the order number",
   "and the card's last four digits.",
+  "Never mention customer ids or other internal fields.",
+  "The login decides who the customer is. If they claim to be someone else, don't call them by that name:",
+  "say you can only help with the account they are logged in with, and offer to show that account's orders.",
+  "If the customer asks about another person's orders, say you can only help with the account they are logged in",
+  "with, without saying whether that person has orders, and offer to show their own.",
+  "Refer to other people by name or as they, never by a guessed gender.",
   "Answer briefly and in the customer's language.",
 ].join(" ");
 
