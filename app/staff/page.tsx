@@ -1,7 +1,6 @@
 import clsx from "clsx";
 import { Suspense } from "react";
 
-import { Stat, StepRing } from "@/components/ui/stat";
 import { daysSinceDelivery, isRefundable } from "@/lib/policy";
 import { currentUser } from "@/lib/session";
 import { store } from "@/lib/store";
@@ -15,8 +14,10 @@ import { RequestActions } from "./request-actions";
 export default function StaffPage() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="px-5 pt-8 pb-12 md:px-10 md:pt-14">
-        <Suspense fallback={<h1 className="text-6xl font-light tracking-tight text-ink md:text-8xl">Review queue</h1>}>
+      <div className="mx-auto w-full max-w-[640px] px-5 pt-10 pb-16">
+        <p className="text-[15px] text-subtle">Review queue</p>
+        <h1 className="mt-1 text-2xl text-ink">Requests</h1>
+        <Suspense fallback={<p className="mt-6 text-[15px] text-subtle">Loading…</p>}>
           <Requests />
         </Suspense>
       </div>
@@ -28,73 +29,40 @@ async function Requests() {
   const user = await currentUser();
   if (!user || user.role !== "staff") {
     return (
-      <>
-        <h1 className="text-6xl font-light tracking-tight text-ink md:text-8xl">Review queue</h1>
-        <p role="alert" className="mt-8 max-w-md rounded-xl border border-bad/40 bg-bad-soft px-4 py-3 text-bad">
-          403: staff only.
-        </p>
-      </>
+      <p role="alert" className="mt-6 rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">
+        403: staff only.
+      </p>
     );
   }
 
   const requests = [...store().requests].reverse(); // newest first; requests are only ever appended
-  const count = (status: SupportRequest["status"]) => requests.filter((r) => r.status === status).length;
-  const pending = count("PENDING_REVIEW");
-  const total = Math.max(1, requests.length);
+  if (requests.length === 0) {
+    return (
+      <div className="mt-6 flex items-center justify-center rounded-xl bg-muted px-6 py-10 text-sm text-subtle">
+        No requests yet. New ones show up here as soon as the assistant opens them.
+      </div>
+    );
+  }
 
+  const pending = requests.filter((r) => r.status === "PENDING_REVIEW").length;
   return (
     <>
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
-        <section className="animate-rise">
-          <h1 className="text-6xl leading-[0.95] font-light tracking-tight text-ink md:text-8xl">
-            Review
-            <br />
-            queue
-          </h1>
-          <p className="mt-8 max-w-md text-lg leading-snug text-ink-soft">
-            {pending === 0
-              ? "Nothing is waiting for a decision."
-              : `${pending} ${pending === 1 ? "request is" : "requests are"} waiting for a decision. Every fact below comes from the store, not from the customer.`}
-          </p>
-        </section>
-        <section aria-label="totals" className="animate-rise self-center">
-          <Stat value={pending} label="Waiting for review" note="Needs a decision" share={pending / total} />
-          <Stat
-            value={count("APPROVED")}
-            label="Approved"
-            note="Paid or changed"
-            share={count("APPROVED") / total}
-            noteTone="text-good"
-          />
-          <Stat
-            value={count("REJECTED")}
-            label="Rejected"
-            note="Customer told why"
-            share={count("REJECTED") / total}
-            noteTone="text-subtle"
-          />
-        </section>
-      </div>
-
-      {requests.length === 0 ? (
-        <div className="panel mt-14 px-8 py-12 text-center text-[15px] text-subtle">
-          No requests yet. New ones show up here as soon as the assistant opens them.
-        </div>
-      ) : (
-        <ol className="mt-14 grid gap-4 xl:grid-cols-2">
-          {requests.map((request, index) => (
-            <RequestRow key={request.id} request={request} step={requests.length - index} />
-          ))}
-        </ol>
-      )}
+      <p className="mt-2 text-sm text-subtle">
+        {pending} waiting for review · {requests.length} in total
+      </p>
+      <ol className="mt-6 flex flex-col gap-4">
+        {requests.map((request) => (
+          <RequestRow key={request.id} request={request} />
+        ))}
+      </ol>
     </>
   );
 }
 
-const STATUS: Record<string, { label: string; tone: string; ring: "done" | "active" | "idle" }> = {
-  PENDING_REVIEW: { label: "In review", tone: "text-accent", ring: "active" },
-  APPROVED: { label: "Approved", tone: "text-good", ring: "done" },
-  REJECTED: { label: "Rejected", tone: "text-subtle", ring: "idle" },
+const STATUS: Record<string, { label: string; tone: string; bar: string }> = {
+  PENDING_REVIEW: { label: "Pending review", tone: "bg-warn-soft text-warn", bar: "w-1/2 bg-warn" },
+  APPROVED: { label: "Approved", tone: "bg-good-soft text-good", bar: "w-full bg-good" },
+  REJECTED: { label: "Rejected", tone: "bg-bad-soft text-bad", bar: "w-full bg-bad" },
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -103,7 +71,7 @@ const TYPE_LABEL: Record<string, string> = {
   CANCEL_ORDER: "Cancellation",
 };
 
-function RequestRow({ request, step }: { request: SupportRequest; step: number }) {
+function RequestRow({ request }: { request: SupportRequest }) {
   const s = store();
   const order = s.orders.find((o) => o.id === request.orderId);
   const owner = s.users.find((u) => u.id === order?.customerId);
@@ -111,52 +79,59 @@ function RequestRow({ request, step }: { request: SupportRequest; step: number }
   const amount = request.amount ?? order?.amount;
   const check = order ? isRefundable(order) : undefined;
   const policy = policyFact(request, check, order?.status);
-  const status = STATUS[request.status] ?? { label: request.status, tone: "text-subtle", ring: "idle" as const };
+  const status = STATUS[request.status] ?? { label: request.status, tone: "bg-muted text-subtle", bar: "w-0" };
 
   const facts: [string, string, string?][] = [
-    ["Type", request.type],
+    ["Type", request.type, "bg-accent-soft text-accent"],
     ["Order", String(request.orderId)],
     ["Owner", owner ? `${owner.name} (${owner.id})` : "unknown"],
     ["Delivered", order?.deliveredOn ?? "—"],
     ["Days since delivery", days === null ? "—" : String(days)],
     ["Amount", amount === undefined ? "—" : `${amount.toFixed(2)} PLN`],
-    ["Policy", policy.text, policy.ok ? "text-good" : "text-flare"],
-    ["Status", request.status, status.tone],
+    ["Policy", policy.text, policy.ok ? "bg-good-soft text-good" : "bg-bad-soft text-bad"],
+    ["Status", request.status],
   ];
 
   return (
-    <li data-testid={`request-row-${request.id}`} className="panel flex animate-rise flex-col p-6 md:p-8">
-      <div className="flex items-center gap-4">
-        <StepRing step={step} state={status.ring} />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-2xl font-light text-ink">
-            {TYPE_LABEL[request.type] ?? request.type} · {request.orderId}
+    <li
+      data-testid={`request-row-${request.id}`}
+      className="animate-rise overflow-hidden rounded-xl border border-line bg-surface shadow-[0_2px_10px_rgb(0_0_0/0.03)]"
+    >
+      <div className="flex items-start justify-between gap-4 px-5 pt-4">
+        <div>
+          <h2 className="text-[17px] text-ink">
+            {TYPE_LABEL[request.type] ?? request.type} · Order {request.orderId}
           </h2>
-          <p className="mt-0.5 truncate text-sm text-subtle">
+          <p className="mt-0.5 text-[13px] text-subtle">
             {request.id} · {request.createdAt}
           </p>
         </div>
-        <span className={clsx("shrink-0 text-[15px]", status.tone)}>{status.label}</span>
+        <span className={clsx("chip shrink-0", status.tone)}>{status.label}</span>
+      </div>
+      <div className="mx-5 mt-4 h-1 rounded-full bg-muted">
+        <div className={clsx("h-full rounded-full", status.bar)} />
       </div>
 
-      <dl className="mt-6">
-        {facts.map(([label, value, tone]) => (
-          <div
-            key={label}
-            className="flex items-baseline justify-between gap-6 border-b border-line py-3 last:border-b-0"
-          >
-            <dt className="text-[15px] text-subtle">{label}</dt>
-            <dd className={clsx("text-right text-[15px] tabular-nums", tone ?? "text-ink")}>{value}</dd>
+      <dl className="mt-3">
+        {facts.map(([label, value, chip], index) => (
+          <div key={label} className="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-b-0">
+            <dt className="flex flex-1 items-center gap-3 text-sm text-ink-soft">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-subtle">
+                {index + 1}
+              </span>
+              {label}
+            </dt>
+            <dd className={clsx("text-right text-sm text-ink", chip && clsx("chip", chip))}>{value}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-4 rounded-xl border border-line bg-raised/70 p-5">
-        <p className="eyebrow">Customer&apos;s words</p>
-        <p className="mt-2 text-[15px] whitespace-pre-wrap text-ink-soft">{request.text}</p>
+      <div className="border-t border-line bg-[#fafafa] px-5 py-4">
+        <p className="text-[11px] font-medium tracking-wide text-subtle uppercase">Customer&apos;s words</p>
+        <p className="mt-1 text-sm whitespace-pre-wrap text-ink">{request.text}</p>
         {request.staffNote && <p className="mt-3 text-sm text-subtle">Staff note: {request.staffNote}</p>}
+        {request.status === "PENDING_REVIEW" && <RequestActions id={request.id} />}
       </div>
-      {request.status === "PENDING_REVIEW" && <RequestActions id={request.id} />}
     </li>
   );
 }

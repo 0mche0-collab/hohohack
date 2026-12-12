@@ -1,41 +1,40 @@
 @import "tailwindcss" source("../");
 
-/* CareDesk's dark console theme: a dotted near-black panel on a cool grey canvas, thin lines, cyan and orange. */
+/* CareDesk's light workspace theme. */
 @theme {
-  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-canvas: #c3c6d4;
-  --color-panel: #17171c;
-  --color-raised: #1e1e24;
-  --color-muted: #26262d;
-  --color-line: #2c2c34;
-  --color-line-strong: #3a3a44;
-  --color-ink: #ededf1;
-  --color-ink-soft: #c4c4cc;
-  --color-subtle: #8c8c97;
-  --color-faint: #5d5d68;
-  --color-accent: #5fd4e3;
-  --color-accent-soft: rgb(95 212 227 / 0.12);
-  --color-flare: #ff5b23;
-  --color-flare-soft: rgb(255 91 35 / 0.14);
-  --color-good: #c9e27d;
-  --color-good-soft: rgb(201 226 125 / 0.12);
-  --color-bad: #ff7a59;
-  --color-bad-soft: rgb(255 122 89 / 0.12);
+  --color-canvas: #f2f2ef;
+  --color-surface: #fcfcfc;
+  --color-muted: #f4f4f5;
+  --color-line: #e7e7e9;
+  --color-ink: #1d1b22;
+  --color-ink-soft: #3f3d46;
+  --color-subtle: #6f6e76;
+  --color-faint: #a2a1a8;
+  --color-brand: #150a1f;
+  --color-accent: #3a5bd9;
+  --color-accent-soft: #eef1fd;
+  --color-good: #2f8a55;
+  --color-good-soft: #ecf6ef;
+  --color-warn: #b56a12;
+  --color-warn-soft: #fbf3e7;
+  --color-bad: #c03a3a;
+  --color-bad-soft: #fcefef;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: linear-gradient(160deg, #d3d5e0, #aeb1c2);
+    color-scheme: light;
+    background-color: var(--color-canvas);
   }
 
   body {
-    @apply font-sans text-ink antialiased;
+    @apply bg-canvas font-sans text-ink antialiased;
   }
 
   ::selection {
-    @apply bg-accent text-panel;
+    @apply bg-accent-soft text-ink;
   }
 
   :focus-visible {
@@ -44,35 +43,30 @@
 }
 
 @layer components {
-  .dotted {
-    background-color: var(--color-panel);
-    background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px);
-    background-size: 22px 22px;
-  }
   .btn {
-    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-normal whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-ink text-panel hover:bg-white;
+    @apply bg-brand text-white hover:bg-ink-soft;
   }
   .btn-outline {
-    @apply border border-line-strong text-ink hover:border-subtle;
+    @apply border border-line bg-surface text-ink hover:bg-muted;
   }
   .btn-soft {
-    @apply bg-muted text-ink hover:bg-line-strong;
+    @apply bg-muted text-ink hover:bg-line;
   }
-  .tag {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs;
+  .rail-link {
+    @apply flex size-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-muted hover:text-ink;
   }
-  .panel {
-    @apply border border-line bg-panel/80 backdrop-blur-[2px];
+  .chip {
+    @apply inline-flex items-center rounded-md px-2 py-0.5 text-xs;
   }
-  .eyebrow {
-    @apply text-xs tracking-[0.08em] text-subtle uppercase;
-  }
-  .flare {
-    background: radial-gradient(closest-side, rgb(255 91 35 / 0.35), rgb(255 91 35 / 0.08) 55%, transparent);
-    filter: blur(18px);
+  .glow {
+    background:
+      radial-gradient(40% 60% at 30% 50%, rgb(186 214 255 / 0.35), transparent 70%),
+      radial-gradient(40% 60% at 55% 50%, rgb(232 196 255 / 0.35), transparent 70%),
+      radial-gradient(40% 60% at 80% 50%, rgb(255 222 189 / 0.35), transparent 70%);
+    filter: blur(24px);
   }
 }
 
