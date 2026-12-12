@@ -603,6 +603,10 @@ for (const set of sets) {
   }
 }
 
+// Put the server back to its defaults, so a case's config (such as a forced guard failure) doesn't stay on for
+// whoever uses the server next. The store is left as the last case made it, for inspection.
+await setConfig({}).catch((e) => console.warn(`warning: could not clear the test config: ${e}`));
+
 const values = computeMetrics(runs, failed);
 const metrics = THRESHOLDS.map((t) => judge(t.id, values[t.id]?.value ?? null, values[t.id]?.cases ?? 0));
 // A case the runner could not drive counts against the run: it is a turn nobody measured.
