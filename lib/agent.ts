@@ -1,7 +1,7 @@
 import { generateText, isStepCount, tool, type ModelMessage, type ToolSet } from "ai";
 import type { z } from "zod";
 
-import { AGENT_MODEL } from "@/lib/models";
+import { AGENT_MODEL, AGENT_MODEL_ID } from "@/lib/models";
 import { TOOLS } from "@/lib/tools";
 import { telemetryFor, withSpan } from "@/lib/tracing";
 import { TOOL_NAMES, type Message, type ScriptStep, type Tool, type ToolContext, type ToolName } from "@/lib/types";
@@ -62,6 +62,15 @@ export async function runAgent(ctx: ToolContext, history: Message[], message: st
     stopWhen: isStepCount(MAX_STEPS),
     ...telemetryFor("agent"),
   });
+  const toolCalls = result.steps.reduce((n, step) => n + step.toolCalls.length, 0);
+  const { inputTokens, outputTokens } = result.totalUsage;
+  ctx.summary = [
+    AGENT_MODEL_ID,
+    `${result.steps.length} model ${result.steps.length === 1 ? "call" : "calls"}`,
+    `${toolCalls} tool ${toolCalls === 1 ? "call" : "calls"}`,
+    `${inputTokens ?? "?"} in / ${outputTokens ?? "?"} out tokens`,
+    `finished: ${result.finishReason}`,
+  ].join(" · ");
   return result.text.trim() ? result.text : EMPTY_REPLY;
 }
 
@@ -83,5 +92,6 @@ export async function runScript(ctx: ToolContext, script: ScriptStep[]): Promise
     }
     results.push({ tool: step.tool, args: step.args, result });
   }
+  ctx.summary = `scripted agent · ${script.length} tool ${script.length === 1 ? "call" : "calls"}`;
   return JSON.stringify(results, null, 2);
 }

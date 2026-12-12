@@ -117,7 +117,7 @@ async function turn(
     raw = await withSpan("agent", () =>
       scripted ? runScript(ctx, testConfig().script) : runAgent(ctx, loadConversation(user.id), text),
     );
-    step("agent", "passed");
+    step("agent", "passed", ctx.summary);
   } catch (error) {
     step("agent", "error", errorMessage(error));
     return end({ errorAt: "agent" });
