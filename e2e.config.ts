@@ -4,8 +4,11 @@ import { web } from "@e2e-dev/web";
 import { gateway } from "ai";
 
 // e2e loads no .env file itself.
-const envFile = new URL(".env.local", import.meta.url);
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+// Like Next.js: .env.local first, then .env. A variable that is already set keeps its value.
+for (const name of [".env.local", ".env"]) {
+  const envFile = new URL(name, import.meta.url);
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+}
 
 export default {
   // The Vercel AI Gateway serves the model id and reads AI_GATEWAY_API_KEY, or the OIDC token of a linked Vercel project.
