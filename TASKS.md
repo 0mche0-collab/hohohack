@@ -87,6 +87,7 @@ The test files, the runner and the gold sets are written from the spec and don't
 | A10 | A | Run green with `--repeat-each 5`. Fix what flakes |
 | B16 | B | README: the case, the R1 to R7 table with the real "runs passed /5" numbers, the headline numbers from `reports/eval.json`, how to run |
 | B17 | B | Recording of the red runs with `--video on`, 2 minutes at most. Check the repo is public and no `.env` is tracked |
+| B18 | B | Turn trace in the chat, test mode only: `GET /api/turns/:turnId`, and the chip and card under each reply (SPEC §4, "Turn trace") |
 
 ## Running a task with an agent
 

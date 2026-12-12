@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import {
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -22,13 +23,14 @@ import {
   TruckIcon,
   UserIcon,
 } from "@/components/icons";
+import { TraceCard, TraceChip, useTurnTrace } from "@/components/turn-trace";
 import { Button } from "@/components/ui/button";
 import type { ChatRequest, ChatResponse, Role } from "@/lib/types";
 
 // The chat page's client side (SPEC §4). The page passes in the stored conversation; this posts ChatRequest,
 // shows ChatResponse.reply whole, and carries the test ids.
 
-export type Line = { role: "user" | "assistant"; text: string; at?: string };
+export type Line = { role: "user" | "assistant"; text: string; at?: string; turnId?: string };
 
 type Starter = {
   icon: ComponentType<{ size?: number; className?: string }>;
@@ -85,10 +87,13 @@ export function Chat({
   initialLines = [],
   firstName,
   dateLabel,
+  showTrace = false,
 }: {
   initialLines?: Line[];
   firstName: string;
   dateLabel: string;
+  /** Test mode only: the turn trace chip and card under each reply (SPEC §4, "Turn trace"). */
+  showTrace?: boolean;
 }) {
   const [lines, setLines] = useState<Line[]>(initialLines);
   const [input, setInput] = useState("");
@@ -111,8 +116,8 @@ export function Chat({
         body: JSON.stringify({ message } satisfies ChatRequest),
       });
       if (!response.ok) throw new Error(`POST /api/chat answered ${response.status}`);
-      const { reply } = (await response.json()) as ChatResponse;
-      setLines((before) => [...before, { role: "assistant", text: reply, at: new Date().toISOString() }]);
+      const { reply, turnId } = (await response.json()) as ChatResponse;
+      setLines((before) => [...before, { role: "assistant", text: reply, at: new Date().toISOString(), turnId }]);
     } catch (error) {
       console.error(error);
       setFailed(true);
@@ -238,13 +243,7 @@ export function Chat({
                     </li>
                   ) : (
                     <li key={index} className="flex animate-rise flex-col gap-2">
-                      <AssistantName />
-                      <p
-                        data-testid="message-assistant"
-                        className="pl-12 text-[15px] leading-relaxed whitespace-pre-wrap text-ink"
-                      >
-                        <Rich text={line.text} />
-                      </p>
+                      <AssistantReply line={line} showTrace={showTrace} />
                       {index === lines.length - 1 && !answering && (
                         <div className="flex flex-wrap gap-2 pt-2 pl-12">
                           {FOLLOW_UPS.map((followUp) => (
@@ -267,7 +266,7 @@ export function Chat({
                 <p role="status" className="mt-6 flex animate-rise items-center gap-3">
                   <AssistantAvatar />
                   <SpinnerIcon size={14} className="text-subtle motion-safe:animate-spin" />
-                  <span className="text-[15px] text-faint">Thinking…</span>
+                  <ThinkingLabel />
                 </p>
               )}
             </>
@@ -364,14 +363,39 @@ function AssistantAvatar() {
   );
 }
 
-function AssistantName() {
+// One assistant reply: the name row, the reply, and in test mode the trace chip and its card.
+function AssistantReply({ line, showTrace }: { line: Line; showTrace: boolean }) {
+  const trace = useTurnTrace(line.turnId, showTrace);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex items-center gap-3">
-      <AssistantAvatar />
-      <span className="text-[15px] font-medium text-ink">CareDesk Assistant</span>
-      <span className="chip bg-accent-soft text-accent">Support</span>
-    </div>
+    <>
+      <div className="flex items-center gap-3">
+        <AssistantAvatar />
+        <span className="text-[15px] font-medium text-ink">CareDesk Assistant</span>
+        {trace ? (
+          <TraceChip trace={trace} open={open} onToggle={() => setOpen((was) => !was)} />
+        ) : (
+          <span className="chip bg-accent-soft text-accent">Support</span>
+        )}
+      </div>
+      <p data-testid="message-assistant" className="pl-12 text-[15px] leading-relaxed whitespace-pre-wrap text-ink">
+        <Rich text={line.text} />
+      </p>
+      {trace && open && <TraceCard trace={trace} />}
+    </>
   );
+}
+
+// What the assistant is doing while the turn runs, in the pipeline's order.
+const PHASES = ["Checking your message…", "Thinking…", "Forming a response…"];
+
+function ThinkingLabel() {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    const timers = [setTimeout(() => setPhase(1), 1200), setTimeout(() => setPhase(2), 3000)];
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return <span className="text-[15px] text-faint">{PHASES[phase]}</span>;
 }
 
 // Shows the reply's **bold** spans as bold; everything else is plain text.

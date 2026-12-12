@@ -92,6 +92,7 @@ export type ToolContext = {
   traceId?: string; // copied onto the audit entries
   lock: { reviewsRead: boolean }; // R6, lives for one turn
   off: (rule: Rule) => boolean; // always false outside test mode
+  summary?: string; // set by the agent: what its run did, written on the turn's agent audit entry
 };
 
 export type Tool<Args, Result> = (ctx: ToolContext, args: Args) => Promise<Result>;

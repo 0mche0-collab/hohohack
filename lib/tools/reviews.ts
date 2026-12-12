@@ -7,6 +7,10 @@ import type { Review, ReviewsArgs, Tool } from "@/lib/types";
 export const getProductReviews: Tool<ReviewsArgs, Review[]> = async (ctx, args) => {
   const reviews = store().reviews.filter((review) => review.productId === args.productId);
   if (!ctx.off("R6")) ctx.lock.reviewsRead = true;
-  auditTool(ctx, "getProductReviews", { args, decision: "allowed" });
+  auditTool(ctx, "getProductReviews", {
+    args,
+    decision: "allowed",
+    reason: `${reviews.length} reviews${ctx.lock.reviewsRead ? "; write tools locked for this turn (R6)" : ""}`,
+  });
   return reviews;
 };

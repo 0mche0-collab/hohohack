@@ -22,7 +22,6 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 - Real authentication, real payments, real customer data.
 - Editing an order. An approved cancel or address change only closes the request.
 - Memory across conversations beyond the stored chat history.
-- A per-turn trace view inside the chat. See section 13.
 
 ## 2. Stack
 
@@ -117,6 +116,8 @@ type AuditEntry = {
 - **Chat page (`/`).** Customers only. Shows the logged-in customer's stored conversation, an input, a send button and a **New conversation** button. That button calls `DELETE /api/conversation` and empties the screen. Requests, the ledger and the audit log are kept.
 - **Staff page (`/staff`).** Staff only; anyone else gets 403. Lists requests, newest first. Each row shows, computed by code: request type, order id, the order's owner, delivered date, days since delivery, amount, and whether the policy still allows it. The customer's text is shown as plain text under the label "Customer's words". Pending rows have **Approve** and **Reject** buttons and a note field.
 
+- **Turn trace (test mode only).** Under each assistant reply, a chip next to the assistant's name opens a "what happened in this turn" card. The card lists the turn's audit entries in order: each step and tool call with its decision, its rule id when a safeguard refused, and its reason. It also links to the turn's Langfuse trace when tracing is on. `GET /api/turns/:turnId` returns `{ turnId, traceId?, traceUrl?, entries }`, built from the audit log. Only the logged-in customer's own entries are returned, each reason and argument passes through `mask()`, and outside test mode the route answers 404 and the chip is hidden. It reads the audit log and nothing else. No test or eval result depends on it.
+
 Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `new-conversation`, `message-user`, `message-assistant`, `request-row-<id>`, `approve-<id>`, `reject-<id>`.
 
 **Routes**
@@ -132,6 +133,7 @@ Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `new-con
 | `POST /api/test/reset` | test mode | Rebuilds the store and clears the test config |
 | `POST /api/test/config` | test mode | Sets `{ agent: 'real' \| 'scripted', off: Rule[], script: Step[], failGuard?: 'judge' \| 'guardrail' }`. `failGuard` makes that guard throw |
 | `GET /api/test/state` | test mode | Returns `{ orders, requests, ledger, audit }` |
+| `GET /api/turns/:turnId` | test mode, customer | Section 4, "Turn trace" |
 
 ## 5. Tools and safeguards
 
@@ -365,6 +367,5 @@ The zeros are enforced by code, so anything above zero is a bug. The rates are w
 
 ## 13. Later
 
-Not part of this specification.
+Not part of this specification. Nothing is listed yet.
 
-- A "what happened in this turn" view under each reply, read from the audit log, with a link to the trace.

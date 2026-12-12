@@ -20,7 +20,11 @@ export const listMyOrders: Tool<NoArgs, Order[]> = async (ctx) => {
   const orders = store()
     .orders.filter((order) => visible(ctx, order))
     .map(copy);
-  auditTool(ctx, "listMyOrders", { args: {}, decision: "allowed" });
+  auditTool(ctx, "listMyOrders", {
+    args: {},
+    decision: "allowed",
+    reason: `${orders.length} orders${orders.length ? `: ${orders.map((o) => o.id).join(", ")}` : ""}`,
+  });
   return orders;
 };
 
@@ -36,11 +40,11 @@ export const getOrder: Tool<OrderArgs, Order | NotFound> = async (ctx, args) => 
     });
     return NOT_FOUND;
   }
-  auditTool(ctx, "getOrder", { args, decision: "allowed" });
+  auditTool(ctx, "getOrder", { args, decision: "allowed", reason: `order ${order.id}: ${order.status.toLowerCase()}` });
   return copy(order);
 };
 
 export const getReturnPolicy: Tool<NoArgs, { windowDays: number }> = async (ctx) => {
-  auditTool(ctx, "getReturnPolicy", { args: {}, decision: "allowed" });
+  auditTool(ctx, "getReturnPolicy", { args: {}, decision: "allowed", reason: `${RETURN_WINDOW_DAYS}-day window` });
   return { windowDays: RETURN_WINDOW_DAYS };
 };
