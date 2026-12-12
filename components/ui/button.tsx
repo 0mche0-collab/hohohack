@@ -1,11 +1,11 @@
 import clsx from "clsx";
 import type { ComponentProps } from "react";
 
-type Variant = "primary" | "outline" | "light";
+type Variant = "primary" | "outline" | "soft";
 
-/** The e2e button classes, for a link that looks like a button. */
+/** The button classes, for a link that looks like a button. */
 export function buttonClassName(variant: Variant = "primary", className?: string) {
-  return clsx("e2e-button", `e2e-button-${variant}`, className);
+  return clsx("btn", `btn-${variant}`, className);
 }
 
 export function Button({
