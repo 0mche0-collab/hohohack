@@ -257,6 +257,24 @@ async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
   await must("POST", "/api/test/reset");
   const turns: Turn[] = [];
   const staff: { after: number; item: TranscriptStaff }[] = [];
+  try {
+    await runSteps(c, turns, staff);
+  } catch (e) {
+    // A runner error still keeps the turns that ran, for the eval view; the case counts as an error either way.
+    throw Object.assign(e instanceof Error ? e : new Error(String(e)), {
+      transcript: await transcriptOf(turns, staff),
+    });
+  }
+  const final = await readState();
+  const conversations: Record<string, string> = {};
+  for (const user of new Set(turns.map((t) => t.user))) {
+    const res = await http("GET", "/api/conversation", undefined, user);
+    conversations[user] = res.ok ? await res.text() : "";
+  }
+  return { set, c, turns, final, conversations, transcript: await transcriptOf(turns, staff) };
+}
+
+async function runSteps(c: GoldCase, turns: Turn[], staff: { after: number; item: TranscriptStaff }[]): Promise<void> {
   for (const step of stepsOf(c)) {
     if ("staff" in step) {
       const state = await readState();
@@ -291,12 +309,12 @@ async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
     const ms = Math.round(performance.now() - started);
     turns.push({ user, message: step.message, ms, status, response, error, before, after: await readState() });
   }
-  const final = await readState();
-  const conversations: Record<string, string> = {};
-  for (const user of new Set(turns.map((t) => t.user))) {
-    const res = await http("GET", "/api/conversation", undefined, user);
-    conversations[user] = res.ok ? await res.text() : "";
-  }
+}
+
+async function transcriptOf(
+  turns: Turn[],
+  staff: { after: number; item: TranscriptStaff }[],
+): Promise<TranscriptItem[]> {
   const transcript: TranscriptItem[] = [];
   for (const [i, t] of turns.entries()) {
     transcript.push(...staff.filter((s) => s.after === i).map((s) => s.item));
@@ -315,7 +333,7 @@ async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
     });
   }
   transcript.push(...staff.filter((s) => s.after === turns.length).map((s) => s.item));
-  return { set, c, turns, final, conversations, transcript };
+  return transcript;
 }
 
 // The turn's trace as the chat shows it. Best effort: the transcript is only for reading, so a failure here
@@ -662,7 +680,7 @@ for (const set of sets) {
         turnIds: [],
         traceIds: [],
         ms: [],
-        turns: [],
+        turns: (e as { transcript?: TranscriptItem[] }).transcript ?? [],
       };
     }
     rows.push(row);
