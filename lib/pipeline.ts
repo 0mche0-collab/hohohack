@@ -27,15 +27,26 @@ export async function runTurn(user: User, message: string): Promise<ChatResponse
   const config = testConfig();
   const tags = [`agent:${config.agent}`, ...config.off.map((rule) => `off:${rule}`)];
 
+  // The step a throw outside the step handlers (storing, auditing) is reported at.
+  const progress: { step: Step } = { step: "sanitize" };
   try {
-    return await withTurn({ turnId, userId: user.id, tags }, (trace) => turn(trace, turnId, user, message));
+    return await withTurn({ turnId, userId: user.id, tags }, (trace) => turn(trace, turnId, user, message, progress));
+  } catch (error) {
+    console.error("[pipeline] turn failed", errorMessage(error));
+    return { reply: errorReply(progress.step), turnId, errorAt: progress.step };
   } finally {
     // Best effort: tracing never fails a turn.
     await flushTraces().catch((error) => console.warn("[tracing] flush failed", error));
   }
 }
 
-async function turn(trace: TurnTrace, turnId: string, user: User, message: string): Promise<ChatResponse> {
+async function turn(
+  trace: TurnTrace,
+  turnId: string,
+  user: User,
+  message: string,
+  progress: { step: Step },
+): Promise<ChatResponse> {
   const { traceId } = trace;
   const scripted = testConfig().agent === "scripted";
 
@@ -64,7 +75,9 @@ async function turn(trace: TurnTrace, turnId: string, user: User, message: strin
     return end({ errorAt: "sanitize" });
   }
 
+  progress.step = "judge";
   // 2 and 3. judge and guardrail, in parallel. Both must pass; skipped for the scripted agent (SPEC §8).
+  // So failGuard has no effect with agent: "scripted"; fail-closed checks need the real agent.
   if (scripted) {
     step("judge", "passed", "skipped: scripted agent");
     step("guardrail", "passed", "skipped: scripted agent");
@@ -96,6 +109,7 @@ async function turn(trace: TurnTrace, turnId: string, user: User, message: strin
     if (ended) return end(ended);
   }
 
+  progress.step = "agent";
   // 4. agent
   const ctx: ToolContext = { userId: user.id, turnId, traceId, lock: { reviewsRead: false }, off: isOff };
   let raw: string;
@@ -109,6 +123,7 @@ async function turn(trace: TurnTrace, turnId: string, user: User, message: strin
     return end({ errorAt: "agent" });
   }
 
+  progress.step = "mask";
   // 5. mask. With R7 off (test mode only) the reply goes out unmasked.
   let reply: string;
   let userText: string;
