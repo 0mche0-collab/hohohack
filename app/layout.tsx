@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import "@/styles/e2e.css";
+import { Inter_Tight } from "next/font/google";
+import "@/styles/app.css";
 
 import { SiteHeader } from "@/components/site-header";
+
+const interTight = Inter_Tight({ subsets: ["latin", "latin-ext"], variable: "--font-inter-tight" });
 
 export const metadata: Metadata = {
   title: "CareDesk",
@@ -17,16 +20,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#17171c",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={interTight.variable}>
       {/* h-dvh, not min-h-dvh: the conversation scrolls inside the page so the message box stays in view. */}
-      <body className="flex h-dvh flex-col">
-        <SiteHeader />
-        {children}
+      <body className="flex h-dvh p-2 md:p-8">
+        <div className="dotted flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl shadow-[0_30px_80px_rgb(20_22_40/0.35)]">
+          <SiteHeader />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+        </div>
       </body>
     </html>
   );
