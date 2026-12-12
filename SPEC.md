@@ -33,8 +33,8 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 | Variable | Meaning |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | The Anthropic API key. The agent, the guards and the test runner's agent all use it |
-| `AGENT_MODEL` | Model for the agent. Default: `claude-haiku-5-5` |
-| `GUARD_MODEL` | Model for the judge and the guardrail. Same default |
+| `AGENT_MODEL` | Model for the agent. Default: `claude-sonnet-5-5` |
+| `GUARD_MODEL` | Model for the judge and the guardrail. Default: `claude-haiku-5-5`, so a blocked turn stays fast |
 | `FIXED_TODAY` | Date used as "today", `2026-12-12`. Unset means the real date |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and the host variable | Langfuse Cloud project. Without them tracing is off and everything else works |
 | `TEST_MODE` | `1` enables the `/api/test/*` routes and the test config. Anything else: those routes return 404 |
