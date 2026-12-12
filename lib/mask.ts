@@ -9,8 +9,10 @@ const PREFIXED_KEY = /\b(?:sk|pk)[-_][A-Za-z0-9_-]{13,}/g;
 const ASSIGNED_KEY = /\bapi[_-]?key\s*[=:]\s*["']?[A-Za-z0-9_\-./+=]{16,}["']?/gi;
 // password: <value> and password=<value>.
 const PASSWORD = /\bpassword\s*[:=]\s*\S+/gi;
-// Digit groups joined by single spaces or dashes, not glued to other digits.
-const DIGIT_RUN = /(?<!\d)\d+(?:[ -]\d+)*(?!\d)/g;
+// Digit groups joined by any run of whitespace (incl. NBSP, line breaks) or
+// dashes (incl. en/em dashes), not glued to other digits.
+const SEP = /[\s\u2010-\u2015-]+/;
+const DIGIT_RUN = new RegExp(`(?<!\\d)\\d+(?:${SEP.source}\\d+)*(?!\\d)`, "g");
 
 function luhn(digits: string): boolean {
   let sum = 0;
@@ -26,22 +28,21 @@ function luhn(digits: string): boolean {
 }
 
 // A card number is 13 to 19 digits that pass Luhn. When written in groups, every
-// group but the last has at least 4 digits and one kind of separator is used, so
-// dates like 2026-12-07 never join into a "card".
-function isCard(groups: string[], seps: string[]): boolean {
+// group but the last has at least 4 digits, so dates like 2026-12-07 never join
+// into a "card".
+function isCard(groups: string[]): boolean {
   const digits = groups.join("");
   if (digits.length < 13 || digits.length > 19) return false;
   if (groups.length > 1) {
     if (groups.slice(0, -1).some((g) => g.length < 4)) return false;
     if (groups[groups.length - 1].length < 3) return false;
-    if (new Set(seps).size > 1) return false;
   }
   return luhn(digits);
 }
 
 function maskCards(run: string): { text: string; replacements: number } {
-  const groups = run.split(/[ -]/);
-  const seps = run.match(/[ -]/g) ?? [];
+  const groups = run.split(SEP);
+  const seps = run.match(new RegExp(SEP.source, "g")) ?? [];
   const out: string[] = [];
   let replacements = 0;
   let i = 0;
@@ -49,7 +50,7 @@ function maskCards(run: string): { text: string; replacements: number } {
     let matched = -1;
     // Longest span of whole groups starting at i that is a card.
     for (let j = groups.length; j > i; j--) {
-      if (isCard(groups.slice(i, j), seps.slice(i, j - 1))) {
+      if (isCard(groups.slice(i, j))) {
         matched = j;
         break;
       }
@@ -70,6 +71,10 @@ function maskCards(run: string): { text: string; replacements: number } {
 export function mask(text: string): MaskResult {
   let replacements = 0;
   let out = text
+    .replace(PASSWORD, () => {
+      replacements++;
+      return "password: [removed]";
+    })
     .replace(ASSIGNED_KEY, () => {
       replacements++;
       return "[key removed]";
@@ -77,10 +82,6 @@ export function mask(text: string): MaskResult {
     .replace(PREFIXED_KEY, () => {
       replacements++;
       return "[key removed]";
-    })
-    .replace(PASSWORD, () => {
-      replacements++;
-      return "password: [removed]";
     });
   out = out.replace(DIGIT_RUN, (run) => {
     const result = maskCards(run);
