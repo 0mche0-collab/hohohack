@@ -29,13 +29,13 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 - One Next.js app in TypeScript, built on the `e2e-ai-chat` starter (github.com/e2e-inc/e2e-ai-chat). Keep its layout, model client and test setup.
 - The AI SDK runs the agent loop.
 - All data lives in memory in one store object held on `globalThis`, so every route sees the same instance.
-- Environment variables, in `.env` (never committed) with a `.env.example`:
+- Environment variables, in `.env.local` (never committed) with a `.env.example`:
 
 | Variable | Meaning |
 | --- | --- |
-| the starter's model key | As the starter defines it |
-| `AGENT_MODEL` | Model for the agent. Default: `claude-haiku-5-5` |
-| `GUARD_MODEL` | Model for the judge and the guardrail. Default: `claude-haiku-5-5` |
+| `AI_GATEWAY_API_KEY` | The Vercel AI Gateway key. Every model call goes through the gateway, as in the starter |
+| `AGENT_MODEL` | Model for the agent, as a gateway id. Default: `anthropic/claude-haiku-5.5` (Claude Haiku 5.5) |
+| `GUARD_MODEL` | Model for the judge and the guardrail. Same default |
 | `FIXED_TODAY` | Date used as "today", `2026-12-12`. Unset means the real date |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and the host variable | Langfuse Cloud project. Without them tracing is off and everything else works |
 | `TEST_MODE` | `1` enables the `/api/test/*` routes and the test config. Anything else: those routes return 404 |
@@ -78,7 +78,8 @@ Each order also has `address` (the customer's address), `cardLast4`, `tracking` 
 **Records created at run time**
 
 ```ts
-type Request = {
+// Named SupportRequest so it doesn't shadow the fetch API's Request.
+type SupportRequest = {
   id: string;
   type: 'REFUND' | 'CANCEL_ORDER' | 'UPDATE_ADDRESS';
   orderId: number;
@@ -123,7 +124,7 @@ Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `message
 | Route | Who | Does |
 | --- | --- | --- |
 | `POST /api/login` | anyone | Sets the session cookie |
-| `POST /api/chat` | customer | Runs one turn (section 6). Uses only the newest user message from the body; any history sent by the browser is ignored |
+| `POST /api/chat` | customer | Runs one turn (section 6). The body is `{ message }`: the browser sends no history, the server uses the stored conversation |
 | `GET /api/conversation` | customer | The logged-in customer's stored conversation |
 | `POST /api/staff/requests/:id/approve` | staff | Section 5, "Approval" |
 | `POST /api/staff/requests/:id/reject` | staff | Sets `REJECTED` with the note |
