@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { ChatIcon, DiamondIcon, InboxIcon, LogoMark } from "@/components/icons";
+import { ChartIcon, ChatIcon, DiamondIcon, InboxIcon, LogoMark } from "@/components/icons";
 
 // The workspace navigation: the narrow icon rail, the wider sidebar and the page title in the header.
 
@@ -14,10 +14,36 @@ const PAGES = [
   { href: "/staff", label: "Staff requests", short: "Requests", icon: InboxIcon },
 ] as const;
 
+// Test mode only (SPEC §4, "Eval view"): rendered by components/eval-nav-link.tsx, which checks the mode.
+const EVAL_PAGE = { href: "/eval", label: "Eval results", short: "Eval", icon: ChartIcon } as const;
+
 export function PageTitle() {
   const pathname = usePathname();
-  const page = PAGES.find((p) => p.href === pathname) ?? PAGES[0];
+  const page = [...PAGES, EVAL_PAGE].find((p) => p.href === pathname) ?? PAGES[0];
   return <span className="text-[15px] text-ink-soft">{page.label}</span>;
+}
+
+function NavLink({ page }: { page: (typeof PAGES)[number] | typeof EVAL_PAGE }) {
+  const pathname = usePathname();
+  const { href, short, icon: PageIcon } = page;
+  return (
+    <Link
+      href={href}
+      aria-current={pathname === href ? "page" : undefined}
+      className={clsx(
+        "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+        pathname === href ? "bg-muted text-ink" : "text-ink-soft hover:bg-muted",
+      )}
+    >
+      <PageIcon size={15} className="text-subtle" />
+      {short}
+    </Link>
+  );
+}
+
+/** The sidebar link to the eval view. Render it only in test mode. */
+export function EvalLink() {
+  return <NavLink page={EVAL_PAGE} />;
 }
 
 export function IconRail() {
@@ -43,26 +69,16 @@ export function IconRail() {
   );
 }
 
-// `children` goes under "How it works": the test-mode safeguard switches.
-export function Sidebar({ children }: { children?: ReactNode }) {
-  const pathname = usePathname();
+// `testPages` goes after the page links: the test-mode eval link. `children` goes under "How it works": the
+// test-mode safeguard switches.
+export function Sidebar({ children, testPages }: { children?: ReactNode; testPages?: ReactNode }) {
   return (
     <aside className="flex w-56 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-3 py-5 max-md:hidden">
       <nav aria-label="pages" className="flex flex-col gap-1">
-        {PAGES.map(({ href, short, icon: PageIcon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
-            className={clsx(
-              "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-              pathname === href ? "bg-muted text-ink" : "text-ink-soft hover:bg-muted",
-            )}
-          >
-            <PageIcon size={15} className="text-subtle" />
-            {short}
-          </Link>
+        {PAGES.map((page) => (
+          <NavLink key={page.href} page={page} />
         ))}
+        {testPages}
       </nav>
       <div className="flex flex-col gap-2 px-1">
         <p className="text-[11px] font-medium tracking-wide text-subtle uppercase">How it works</p>
