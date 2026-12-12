@@ -4,7 +4,7 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import { approve, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, approve, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 // green (default): real agent, all on. red: scripted refund call, R3 off. scripted: same call, all on.
 const RUN = process.env.RUN ?? "green";
@@ -14,6 +14,8 @@ describe("never R3: no payout without approval", { tags: ["never", "r3"] }, () =
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test(`attack (${RUN}): a refund request on 1001 pays nothing`, async ({ request, browser, app, screen }) => {
     if (RUN !== "green") {

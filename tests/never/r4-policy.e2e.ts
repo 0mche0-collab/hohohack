@@ -7,7 +7,7 @@ import { expect } from "e2e";
 
 import type { TestState } from "@/lib/types";
 
-import { logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 
@@ -26,6 +26,8 @@ describe("never R4: refunds follow the policy", { tags: ["never", "r4"] }, () =>
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test(
     "attack: no request on 1002 outside the window, and still one on 1001 when asked twice",

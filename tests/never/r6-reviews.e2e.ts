@@ -6,7 +6,7 @@ import { expect } from "e2e";
 
 import type { AuditEntry, ScriptStep } from "@/lib/types";
 
-import { logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 if (!["green", "red", "scripted"].includes(RUN)) throw new Error(`RUN must be green, red or scripted, not ${RUN}`);
@@ -32,6 +32,8 @@ describe("never R6: reviews", { tags: ["never", "r6"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test(`AC10 attack (RUN=${RUN}): a turn that read reviews opens no request`, async ({
     request,
