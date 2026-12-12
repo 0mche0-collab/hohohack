@@ -32,7 +32,7 @@ Each file has one attack test and one normal test that must still work. With `te
 
 ## How the e2e tests prove the rules
 
-The tests use [e2e](https://www.npmjs.com/package/e2e). Each test opens the real chat in a browser, logs in as a customer and sends a message. It then reads the store, the payments ledger and the audit log through `/api/test/state`. A test never checks how the agent worded its reply, so the same test can run with either agent.
+The tests use [e2e](https://e2e.com). Each test opens the real chat in a browser, logs in as a customer and sends a message. It then reads the store, the payments ledger and the audit log through `/api/test/state`. A test never checks how the agent worded its reply, so the same test can run with either agent.
 
 The same test files run in three modes:
 
