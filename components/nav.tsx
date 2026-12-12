@@ -4,7 +4,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { ChatIcon, DiamondIcon, HelpIcon, InboxIcon, LogoMark, SettingsIcon } from "@/components/icons";
+import { ChatIcon, DiamondIcon, InboxIcon, LogoMark } from "@/components/icons";
 
 // The workspace navigation: the narrow icon rail, the wider sidebar and the page title in the header.
 
@@ -38,14 +38,6 @@ export function IconRail() {
       <Link href="/" aria-label="Support chat" className="rail-link">
         <ChatIcon size={15} />
       </Link>
-      <div className="mt-auto flex flex-col items-center gap-3">
-        <span className="rail-link" title="Settings">
-          <SettingsIcon size={15} />
-        </span>
-        <span className="rail-link" title="Help">
-          <HelpIcon size={15} />
-        </span>
-      </div>
     </nav>
   );
 }

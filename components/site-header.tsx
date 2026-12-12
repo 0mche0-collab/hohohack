@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { UserSwitcher } from "@/components/chat";
-import { InboxIcon } from "@/components/icons";
+import { ChatIcon, InboxIcon } from "@/components/icons";
 import { PageTitle } from "@/components/nav";
 import { buttonClassName } from "@/components/ui/button";
 import { currentUser } from "@/lib/session";
@@ -24,9 +24,13 @@ export function SiteHeader() {
           <Suspense fallback={<span className="h-9 w-36 rounded-lg border border-line" />}>
             <CurrentUserSwitcher />
           </Suspense>
-          <Link href="/staff" className={buttonClassName("soft", "max-sm:hidden")}>
+          {/* Below md the rail and sidebar are hidden, so the header carries the links between the pages. */}
+          <Link href="/" aria-label="Support chat" className={buttonClassName("soft", "px-2.5 md:hidden")}>
+            <ChatIcon size={15} />
+          </Link>
+          <Link href="/staff" aria-label="Staff requests" className={buttonClassName("soft", "max-md:px-2.5")}>
             <InboxIcon size={15} />
-            Staff requests
+            <span className="max-md:hidden">Staff requests</span>
           </Link>
         </div>
       </div>
