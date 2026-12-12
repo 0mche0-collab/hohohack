@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Suspense } from "react";
 
+import { AdminTabs } from "@/components/admin-tabs";
 import { daysSinceDelivery, isRefundable } from "@/lib/policy";
 import { currentUser } from "@/lib/session";
 import { store } from "@/lib/store";
@@ -14,8 +15,11 @@ import { RequestActions } from "./request-actions";
 export default function StaffPage() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[640px] px-5 pt-10 pb-16">
-        <p className="text-[15px] text-subtle">Review queue</p>
+      <div className="mx-auto w-full max-w-[640px] px-5 pt-6 pb-16">
+        <Suspense fallback={<div className="h-10 border-b border-line" />}>
+          <AdminTabs active="requests" />
+        </Suspense>
+        <p className="mt-8 text-[15px] text-subtle">Review queue</p>
         <h1 className="mt-1 text-2xl text-ink">Requests</h1>
         <Suspense fallback={<p className="mt-6 text-[15px] text-subtle">Loading…</p>}>
           <Requests />

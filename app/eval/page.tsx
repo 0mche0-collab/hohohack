@@ -18,6 +18,7 @@ import {
   type EvalStaffStep,
   type EvalTurn,
 } from "@/lib/eval-report";
+import { AdminTabs } from "@/components/admin-tabs";
 import { isTestMode } from "@/lib/test-config";
 
 // SPEC §4, "Eval view" (test mode only). The last eval run from reports/eval.json: the overall result and the
@@ -27,10 +28,15 @@ import { isTestMode } from "@/lib/test-config";
 export default function EvalPage(props: PageProps<"/eval">) {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-[880px] px-5 pt-10 pb-16">
-        <Suspense fallback={<p className="text-[15px] text-subtle">Loading…</p>}>
-          <EvalView searchParams={props.searchParams} />
+      <div className="mx-auto w-full max-w-[880px] px-5 pt-6 pb-16">
+        <Suspense fallback={<div className="h-10 border-b border-line" />}>
+          <AdminTabs active="eval" />
         </Suspense>
+        <div className="mt-8">
+          <Suspense fallback={<p className="text-[15px] text-subtle">Loading…</p>}>
+            <EvalView searchParams={props.searchParams} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );
