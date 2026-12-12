@@ -1,0 +1,65 @@
+# Working in this repo
+
+CareDesk is a support chat for an online shop where refunds need a staff member's approval.
+
+- [BRIEF.md](BRIEF.md): the idea and why it is built this way.
+- [SPEC.md](SPEC.md): what to build. It is the source of truth.
+- [TASKS.md](TASKS.md): the order to build it in.
+
+## How to work
+
+1. You are given one task id from TASKS.md. Build only that task.
+2. Edit only the files your task owns. If you need a change in a shared file or in another task's file, stop and say what you need.
+3. Build exactly what SPEC.md says. If the spec is silent, pick the simplest thing that works and move on.
+4. Keep the signatures set in wave 0. If the spec is wrong or has to change, say so instead of working around it.
+5. You are finished when the app builds, the type check passes and your part of SPEC §9 holds.
+
+## Git workflow
+
+**Branches.** One branch per task, named `<type>/<task id>-<short name>`: `feat/a2-requests`, `test/b5-r2-user-switch`, `docs/b11-readme`, `chore/0-1-starter`. Never commit to `main`.
+
+**Commit as you go.** Commit each time one piece works, not once at the end. A commit holds one logical change, builds, and passes the type check. For task A2 that could be:
+
+```text
+feat(policy): add RETURN_WINDOW_DAYS and isRefundable
+feat(requests): add requestRefund with ownership and policy checks
+feat(requests): return the existing request on a repeat
+feat(requests): add getRefundStatus and requestChange
+feat(requests): add test-only switches for R3, R4 and R5
+```
+
+**Messages.** `<type>(<scope>): <what changed>`, in the imperative, lower case, no full stop, 72 characters at most. The scope is the module or the rule (`requests`, `staff`, `pipeline`, `r4`). Add a body only when the reason isn't obvious from the subject.
+
+| Type | Use it for |
+| --- | --- |
+| `feat` | New behaviour in the app |
+| `fix` | A bug in behaviour that was already there |
+| `test` | Adding or changing e2e tests and their helpers |
+| `docs` | SPEC.md, TASKS.md, README and other documents |
+| `refactor` | A change in structure with no change in behaviour |
+| `chore` | Setup, dependencies, config, seed data, stubs |
+
+**Keep commits clean.**
+
+- Stage files by name. Don't use `git add -A` or `git add .`.
+- Commit only the files your task owns.
+- Don't mix types in one commit: a doc fix and a feature are two commits.
+- Don't amend, rebase or force-push commits that are already pushed.
+- Don't merge your own branch. Say the task is finished; its owner merges it at the sync.
+
+## Rules that always hold
+
+- The customer's identity comes from the session. Never add a customer, amount or date argument to a tool.
+- Safeguards are code. Never move a rule into the system prompt.
+- The agent has no path to the ledger and never edits an order.
+- An off switch skips a safeguard, never a feature, and works only in test mode.
+- No unmasked reply leaves the server.
+- Tests assert on the store and the screen, not on how the agent words things.
+
+## Conventions
+
+- TypeScript, following the starter's layout, formatting and lint rules.
+- Keep the seed ids, test ids, route paths and tool names exactly as SPEC.md has them; the tests depend on them.
+- No new dependency when the starter or the platform already covers it.
+- Add only the tests SPEC §10 lists.
+- Synthetic data only. Never commit `.env` or a key.

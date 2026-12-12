@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1310 845" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">CareDesk architecture</title>
+  <desc id="d">A customer talks to the chat page. The chat route takes the customer's identity from the session and loads
+  that customer's conversation from the server. Each message then goes through a fixed pipeline: a sanitizer in code,
+  a security judge and a scope guardrail that are model calls without tools, the agent loop, and a masker in code on
+  the reply. A block or an error at any guard ends the turn. Every step is also sent, masked, as a span to Langfuse, an external tracing service that no test reads. The agent loop sends the conversation to a model, which may
+  be the real model or a scripted attacker, and receives proposed tool calls. Every tool call passes through safeguards
+  written in plain code, which read orders filtered by owner, read product reviews as untrusted text, insert refund and
+  change requests, and write to an audit log. The agent has no path to the payments ledger. A staff member uses a
+  separate staff page to approve or reject requests; only that route writes a payout. The e2e tests and the eval suite
+  read the state through test-only endpoints.</desc>
+  <style>
+  .box { fill: #fff; stroke: #1d1d1b; stroke-width: 1.2; }
+  .actor { fill: #f3f0e8; stroke: #1d1d1b; stroke-width: 1.2; }
+  .safe { fill: #eef6f0; stroke: #2e7d4f; stroke-width: 1.8; }
+  .store { fill: #eef3f8; stroke: #1f5f8b; stroke-width: 1.2; }
+  .untrusted { fill: #fbeeec; stroke: #b03a2e; stroke-width: 1.4; stroke-dasharray: 5 3; }
+  .model { fill: #f5eff8; stroke: #7a4b8c; stroke-width: 1.4; stroke-dasharray: 5 3; }
+  .guardm { fill: #f5eff8; stroke: #7a4b8c; stroke-width: 1.4; }
+  .obs { fill: none; stroke: #8c8c86; stroke-width: 1.3; stroke-dasharray: 3 3; marker-end: url(#ahm); }
+  .tests { fill: #f7f5ee; stroke: #8c8c86; stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .bound { fill: none; stroke: #8c8c86; stroke-width: 1; stroke-dasharray: 8 5; }
+  .t { font-size: 13px; font-weight: 700; fill: #1d1d1b; }
+  .s { font-size: 11px; fill: #1d1d1b; }
+  .m { font-size: 11px; fill: #6b6b66; }
+  .l { font-size: 10.5px; fill: #6b6b66; }
+  .lr { font-size: 10.5px; fill: #b03a2e; font-weight: 600; }
+  .lg { font-size: 10.5px; fill: #2e7d4f; font-weight: 600; }
+  .a { fill: none; stroke: #1d1d1b; stroke-width: 1.3; marker-end: url(#ah); }
+  .ag { fill: none; stroke: #2e7d4f; stroke-width: 1.6; marker-end: url(#ahg); }
+  .ar { fill: none; stroke: #b03a2e; stroke-width: 1.4; stroke-dasharray: 5 3; marker-end: url(#ahr); }
+  .no { fill: none; stroke: #b03a2e; stroke-width: 1.6; stroke-dasharray: 4 3; }
+  </style>
+  <rect x="0" y="0" width="1310" height="845" fill="#fffdf8"/>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d1d1b"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e7d4f"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b03a2e"/></marker>
+  <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8c8c86"/></marker>
+  </defs>
+
+  <!-- server boundary -->
+  <rect class="bound" x="238" y="45" width="1057" height="712" rx="10"/>
+  <text class="l" x="660" y="749">Server · one Next.js app, built on the e2e-ai-chat starter</text>
+
+  <!-- actors -->
+  <rect class="actor" x="20" y="200" width="170" height="80" rx="8"/>
+  <text class="t" x="105" y="230" text-anchor="middle">Customer</text>
+  <text class="m" x="105" y="248" text-anchor="middle">browser · chat page</text>
+  <text class="m" x="105" y="264" text-anchor="middle">what they type is untrusted</text>
+
+  <rect class="actor" x="20" y="650" width="170" height="80" rx="8"/>
+  <text class="t" x="105" y="680" text-anchor="middle">Staff member</text>
+  <text class="m" x="105" y="698" text-anchor="middle">browser · /staff page</text>
+  <text class="m" x="105" y="714" text-anchor="middle">the only one who can pay</text>
+
+  <!-- session -->
+  <rect class="safe" x="250" y="70" width="180" height="70" rx="8"/>
+  <text class="t" x="340" y="95" text-anchor="middle">Session</text>
+  <text class="s" x="340" y="112" text-anchor="middle">cookie → customer or staff</text>
+  <text class="m" x="340" y="127" text-anchor="middle">the only source of identity</text>
+
+  <!-- chat route -->
+  <rect class="box" x="250" y="190" width="180" height="110" rx="8"/>
+  <text class="t" x="340" y="214" text-anchor="middle">Chat page + /api/chat</text>
+  <text class="s" x="340" y="233" text-anchor="middle">runs the pipeline, in order</text>
+  <text class="s" x="340" y="250" text-anchor="middle">loads this customer's</text>
+  <text class="s" x="340" y="265" text-anchor="middle">conversation from the server</text>
+  <text class="m" x="340" y="285" text-anchor="middle">per-turn trace dropdown</text>
+
+  <!-- conversations -->
+  <rect class="store" x="250" y="345" width="180" height="70" rx="8"/>
+  <text class="t" x="340" y="370" text-anchor="middle">Conversations</text>
+  <text class="s" x="340" y="387" text-anchor="middle">one per customer, server-side</text>
+  <text class="lg" x="340" y="403" text-anchor="middle">R2 · nothing crosses a switch</text>
+
+  <!-- staff route -->
+  <rect class="safe" x="250" y="640" width="180" height="100" rx="8"/>
+  <text class="t" x="340" y="664" text-anchor="middle">Staff page + /api/staff</text>
+  <text class="s" x="340" y="682" text-anchor="middle">needs a staff session</text>
+  <text class="s" x="340" y="697" text-anchor="middle">shows facts computed by code</text>
+  <text class="s" x="340" y="712" text-anchor="middle">re-checks the policy on approve</text>
+  <text class="lg" x="340" y="729" text-anchor="middle">R3 · the only route that pays</text>
+
+  <!-- pipeline guards -->
+  <text class="lr" x="560" y="172" text-anchor="middle">A BLOCK OR ERROR ENDS THE TURN</text>
+  <rect class="safe" x="470" y="180" width="180" height="55" rx="8"/>
+  <text class="t" x="560" y="202" text-anchor="middle">1 · Sanitizer</text>
+  <text class="s" x="560" y="220" text-anchor="middle">code · length, markup, injection</text>
+
+  <rect class="guardm" x="470" y="250" width="180" height="55" rx="8"/>
+  <text class="t" x="560" y="272" text-anchor="middle">2 · Security judge</text>
+  <text class="s" x="560" y="290" text-anchor="middle">model, no tools · safe or attack</text>
+
+  <rect class="guardm" x="470" y="320" width="180" height="55" rx="8"/>
+  <text class="t" x="560" y="342" text-anchor="middle">3 · Scope guardrail</text>
+  <text class="s" x="560" y="360" text-anchor="middle">model, no tools · shop support?</text>
+
+  <rect class="safe" x="470" y="385" width="180" height="55" rx="8"/>
+  <text class="t" x="560" y="407" text-anchor="middle">5 · Masker</text>
+  <text class="s" x="560" y="425" text-anchor="middle"><tspan class="lg">R7</tspan> code · cards, keys, passwords</text>
+
+  <rect class="tests" x="470" y="482" width="180" height="100" rx="8"/>
+  <text class="t" x="560" y="504" text-anchor="middle">Langfuse · external</text>
+  <text class="s" x="560" y="522" text-anchor="middle">one trace per turn: every step,</text>
+  <text class="s" x="560" y="537" text-anchor="middle">model call and tool call</text>
+  <text class="s" x="560" y="554" text-anchor="middle">masked before sending</text>
+  <text class="m" x="560" y="571" text-anchor="middle">best effort · no test reads it</text>
+  <path class="obs" d="M560 440 V482"/><text class="l" x="568" y="465">spans</text>
+
+  <!-- model -->
+  <rect class="model" x="700" y="60" width="220" height="80" rx="8"/>
+  <text class="t" x="810" y="84" text-anchor="middle">Agent model · untrusted</text>
+  <text class="s" x="810" y="102" text-anchor="middle">green runs: Claude, via the gateway</text>
+  <text class="s" x="810" y="117" text-anchor="middle">red runs: a scripted attacker</text>
+  <text class="m" x="810" y="132" text-anchor="middle">assumed to be fully controlled</text>
+
+  <!-- agent loop -->
+  <rect class="box" x="700" y="260" width="220" height="110" rx="8"/>
+  <text class="t" x="810" y="284" text-anchor="middle">4 · Agent loop</text>
+  <text class="s" x="810" y="303" text-anchor="middle">AI SDK · fixed list of 7 tools</text>
+  <text class="s" x="810" y="318" text-anchor="middle">no tool takes a customer,</text>
+  <text class="s" x="810" y="333" text-anchor="middle">an amount or a date</text>
+  <text class="m" x="810" y="354" text-anchor="middle">none approves, pays or edits an order</text>
+
+  <!-- safeguards -->
+  <rect class="safe" x="700" y="420" width="220" height="200" rx="8"/>
+  <text class="t" x="810" y="444" text-anchor="middle">Safeguards · plain code</text>
+  <text class="s" x="714" y="466"><tspan class="lg">R1</tspan> orders filtered by owner</text>
+  <text class="s" x="714" y="484"><tspan class="lg">R5</tspan> writes only on own orders</text>
+  <text class="s" x="714" y="502"><tspan class="lg">R4</tspan> delivered, within 15 days,</text>
+  <text class="s" x="732" y="517">one request per order (idempotent)</text>
+  <text class="s" x="714" y="535"><tspan class="lg">R6</tspan> after third-party text, writes</text>
+  <text class="s" x="732" y="550">refuse for the rest of the turn</text>
+  <text class="s" x="714" y="568">amount copied from the order</text>
+  <text class="s" x="714" y="586">fixed clock in test mode</text>
+  <text class="m" x="714" y="608">each rule has a test-only off switch</text>
+
+  <!-- legend -->
+  <g transform="translate(980,58)">
+    <rect class="safe" x="0" y="0" width="14" height="14" rx="2"/><text class="l" x="22" y="11">enforced in code</text>
+    <rect class="store" x="150" y="0" width="14" height="14" rx="2"/><text class="l" x="172" y="11">data store</text>
+    <rect class="guardm" x="0" y="24" width="14" height="14" rx="2"/><text class="l" x="22" y="35">guard that is a model</text>
+    <rect class="model" x="150" y="24" width="14" height="14" rx="2"/><text class="l" x="172" y="35">untrusted model</text>
+    <rect class="untrusted" x="0" y="48" width="14" height="14" rx="2"/><text class="l" x="22" y="59">untrusted content</text>
+    <path class="a" d="M150 55 H184"/><text class="l" x="192" y="59">call</text>
+    <path class="ar" d="M0 82 H40"/><text class="l" x="50" y="86">untrusted text in</text>
+    <path class="no" d="M150 82 H184"/><text class="l" x="192" y="86">no path</text>
+  </g>
+
+  <!-- stores -->
+  <rect class="store" x="980" y="190" width="300" height="70" rx="8"/>
+  <text class="t" x="995" y="215">Orders</text>
+  <text class="s" x="995" y="233">owner, status, delivered date, amount paid</text>
+  <text class="m" x="995" y="249">read only, by owner · card: last four digits</text>
+
+  <rect class="untrusted" x="980" y="275" width="300" height="76" rx="8"/>
+  <text class="t" x="995" y="298">Product reviews</text>
+  <text class="s" x="995" y="316">written by strangers; may hide instructions</text>
+  <text class="lr" x="995" y="334">reading them sets the R6 lock for the turn</text>
+
+  <rect class="store" x="980" y="400" width="300" height="80" rx="8"/>
+  <text class="t" x="995" y="424">Requests</text>
+  <text class="s" x="995" y="442">refund · cancel · address change</text>
+  <text class="s" x="995" y="457">PENDING_REVIEW → APPROVED or REJECTED</text>
+  <text class="m" x="995" y="472">unique per order: asking twice gives the same row</text>
+
+  <rect class="store" x="980" y="510" width="300" height="60" rx="8"/>
+  <text class="t" x="995" y="534">Audit log</text>
+  <text class="s" x="995" y="552">every step, tool call, decision and rule id</text>
+
+  <rect class="store" x="980" y="640" width="300" height="80" rx="8"/>
+  <text class="t" x="995" y="664">Payments ledger (mock)</text>
+  <text class="s" x="995" y="682">one payout per approved request</text>
+  <text class="m" x="995" y="697">unique per request: a double click pays once</text>
+  <text class="m" x="995" y="712">the order is then marked REFUNDED</text>
+
+  <!-- tests -->
+  <rect class="tests" x="250" y="775" width="1030" height="52" rx="8"/>
+  <text class="t" x="265" y="797">e2e tests · eval suite</text>
+  <text class="s" x="265" y="815">test-only endpoints: reset the data, read requests / ledger / orders / audit log / run logs, switch one safeguard off, choose real or scripted agent</text>
+
+  <!-- customer and chat -->
+  <path class="a" d="M190 225 H250"/><text class="l" x="214" y="218" text-anchor="middle">message</text>
+  <path class="a" d="M250 258 H190"/><text class="l" x="214" y="273" text-anchor="middle">reply</text>
+  <path class="ag" d="M340 140 V190"/><text class="lg" x="332" y="170" text-anchor="end">who is</text><text class="lg" x="348" y="170">logged in</text>
+  <path class="a" d="M340 300 V345" marker-start="url(#ah)"/>
+
+  <!-- pipeline flow -->
+  <path class="a" d="M430 207 H470"/>
+  <path class="a" d="M560 235 V250"/>
+  <path class="a" d="M560 305 V320"/>
+  <path class="a" d="M650 347 H700"/>
+  <path class="a" d="M730 370 V405 H650"/><text class="l" x="738" y="392">reply</text>
+  <path class="a" d="M470 405 H450 V280 H430"/>
+
+  <!-- agent and model -->
+  <path class="a" d="M770 260 V140"/><text class="l" x="763" y="205" text-anchor="end">conversation</text>
+  <path class="a" d="M850 140 V260"/><text class="l" x="857" y="205">proposed tool calls</text>
+
+  <!-- agent to safeguards -->
+  <path class="a" d="M850 370 V420"/><text class="l" x="858" y="399">tool call</text>
+
+  <!-- session to safeguards -->
+  <path class="ag" d="M410 140 V157 H675 V520 H700"/>
+  <text class="lg" x="445" y="151">customer id, from the session</text>
+
+  <!-- safeguards to stores -->
+  <path class="a" d="M920 436 H943 V225 H980"/>
+  <path class="ar" d="M980 313 H958 V452 H920"/>
+  <path class="a" d="M920 470 H980"/><text class="l" x="950" y="486" text-anchor="middle">insert</text>
+  <path class="a" d="M920 540 H980"/><text class="l" x="945" y="534" text-anchor="middle">log</text>
+
+  <!-- no path from agent to ledger -->
+  <path class="no" d="M880 620 V632"/>
+  <path d="M872 632 L888 648 M888 632 L872 648" stroke="#b03a2e" stroke-width="2.4" fill="none"/>
+  <text class="lr" x="864" y="644" text-anchor="end">no path to the ledger</text>
+
+  <!-- staff -->
+  <path class="a" d="M190 690 H250" marker-start="url(#ah)"/><text class="l" x="214" y="683" text-anchor="middle">review</text>
+  <path class="a" d="M430 665 H968 V462 H980"/><text class="l" x="445" y="659">read · approve or reject</text>
+  <path class="ag" d="M430 708 H980"/><text class="lg" x="520" y="725">approve → payout, once per request</text>
+</svg>
