@@ -1,5 +1,10 @@
-// A plain "provider/model" string goes through the Vercel AI Gateway.
-const DEFAULT_MODEL = "anthropic/claude-haiku-5.5";
+import { anthropic } from "@ai-sdk/anthropic";
 
-export const AGENT_MODEL = process.env.AGENT_MODEL || DEFAULT_MODEL;
-export const GUARD_MODEL = process.env.GUARD_MODEL || DEFAULT_MODEL;
+// Straight to the Anthropic API. The provider reads ANTHROPIC_API_KEY.
+const DEFAULT_MODEL = "claude-haiku-5-5";
+
+export const AGENT_MODEL_ID = process.env.AGENT_MODEL || DEFAULT_MODEL;
+export const GUARD_MODEL_ID = process.env.GUARD_MODEL || DEFAULT_MODEL;
+
+export const AGENT_MODEL = anthropic(AGENT_MODEL_ID);
+export const GUARD_MODEL = anthropic(GUARD_MODEL_ID);

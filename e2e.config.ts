@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
+import { anthropic } from "@ai-sdk/anthropic";
 import type { E2EConfig } from "e2e";
 import { web } from "@e2e-dev/web";
-import { gateway } from "ai";
 
 // e2e loads no .env file itself.
 // Like Next.js: .env.local first, then .env. A variable that is already set keeps its value.
@@ -11,10 +11,10 @@ for (const name of [".env.local", ".env"]) {
 }
 
 export default {
-  // The Vercel AI Gateway serves the model id and reads AI_GATEWAY_API_KEY, or the OIDC token of a linked Vercel project.
+  // The same Anthropic key as the app: the provider reads ANTHROPIC_API_KEY.
   agents: {
     default: {
-      model: gateway("openai/gpt-6-luna-fast"),
+      model: anthropic("claude-haiku-5-5"),
       system: "You are a thorough QA agent. Verify every outcome.",
       context:
         "The page is CareDesk, the support chat of an online shop. A dropdown in the header switches the logged-in user. Replies come from a live language model, so their wording changes between runs: judge what a reply means, not its words. A reply appears whole, not word by word. While the assistant answers, an 'answering…' line shows and send is disabled.",
