@@ -14,6 +14,11 @@ export function loadConversation(userId: string): Message[] {
   return [...(store().conversations[key(userId)] ?? [])];
 }
 
+// SPEC §4, "New conversation". Clears only the conversation; requests, ledger and audit stay.
+export function clearConversation(userId: string): void {
+  delete store().conversations[key(userId)];
+}
+
 export function appendMessages(userId: string, ...messages: Message[]): void {
   const conversations = store().conversations;
   const k = key(userId);
