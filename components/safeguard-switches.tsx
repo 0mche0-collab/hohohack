@@ -3,7 +3,8 @@
 import clsx from "clsx";
 import { useOptimistic, useTransition } from "react";
 
-import { allSafeguardsOn, setSafeguard } from "@/app/safeguard-actions";
+import { allSafeguardsOn, setFooledAgent, setSafeguard } from "@/app/safeguard-actions";
+import { FOOLED_PRESETS } from "@/lib/fooled-presets";
 import { RULES, type Rule } from "@/lib/types";
 
 // SPEC §4 "Safeguard switches" (test mode only). One switch per rule; off skips that safeguard's code, never
@@ -18,10 +19,27 @@ const LABELS: Record<Rule, string> = {
   R7: "Mask cards, passwords and keys",
 };
 
-export function SafeguardSwitches({ off, extra }: { off: readonly Rule[]; extra: string[] }) {
+// `fooled` is the active preset id, "custom" for a script that isn't a preset, or null for the real model.
+export function SafeguardSwitches({
+  off,
+  fooled,
+  changed,
+}: {
+  off: readonly Rule[];
+  fooled: string | null;
+  changed: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [optimisticOff, setOptimisticOff] = useOptimistic(off);
-  const changed = optimisticOff.length > 0 || extra.length > 0;
+  const [optimisticFooled, setOptimisticFooled] = useOptimistic(fooled);
+  const preset = FOOLED_PRESETS.find((p) => p.id === optimisticFooled);
+
+  function pick(id: string) {
+    startTransition(async () => {
+      setOptimisticFooled(id || null);
+      await setFooledAgent(id || null);
+    });
+  }
 
   function flip(rule: Rule, on: boolean) {
     startTransition(async () => {
@@ -33,6 +51,7 @@ export function SafeguardSwitches({ off, extra }: { off: readonly Rule[]; extra:
   function reset() {
     startTransition(async () => {
       setOptimisticOff([]);
+      setOptimisticFooled(null);
       await allSafeguardsOn();
     });
   }
@@ -85,7 +104,36 @@ export function SafeguardSwitches({ off, extra }: { off: readonly Rule[]; extra:
           );
         })}
       </ul>
-      {changed && (
+      <div className="mt-2 flex flex-col gap-1.5 px-1.5">
+        <label htmlFor="fooled-agent" className="text-[11px] font-medium tracking-wide text-subtle uppercase">
+          Fooled agent
+        </label>
+        <select
+          id="fooled-agent"
+          data-testid="fooled-agent"
+          value={optimisticFooled ?? ""}
+          onChange={(e) => pick(e.target.value)}
+          className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-[12px] text-ink focus:border-accent/60 focus:outline-none"
+        >
+          <option value="">Off: the real model answers</option>
+          {optimisticFooled === "custom" && (
+            <option value="custom" disabled>
+              A test&apos;s custom script
+            </option>
+          )}
+          {FOOLED_PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.rule} · {p.title}
+            </option>
+          ))}
+        </select>
+        <p className="text-[11px] leading-snug text-subtle">
+          {preset
+            ? `Log in as ${preset.user[0]!.toUpperCase() + preset.user.slice(1)} and send any message. Then switch ${preset.rule} off and send it again.`
+            : "Replaces the model with one that makes a forbidden tool call, as a fully compromised model would."}
+        </p>
+      </div>
+      {(changed || optimisticOff.length > 0 || optimisticFooled !== null) && (
         <button
           type="button"
           onClick={reset}
@@ -93,7 +141,7 @@ export function SafeguardSwitches({ off, extra }: { off: readonly Rule[]; extra:
           data-testid="safeguards-reset"
           className="btn btn-outline mt-1 h-7 text-[12px]"
         >
-          Turn all on
+          Reset all
         </button>
       )}
     </section>
