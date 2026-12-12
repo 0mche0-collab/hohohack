@@ -11,7 +11,7 @@ CareDesk is a support chat for an online shop where refunds need a staff member'
 1. You are given one task id from TASKS.md. Build only that task.
 2. Edit only the files your task owns. If you need a change in a shared file or in another task's file, stop and say what you need.
 3. Build exactly what SPEC.md says. If the spec is silent, pick the simplest thing that works and move on.
-4. Keep the signatures set in wave 0. If the spec is wrong or has to change, say so instead of working around it.
+4. Keep the signatures set in phase 0. If the spec is wrong or has to change, say so instead of working around it.
 5. You are finished when the app builds, the type check passes and your part of SPEC §9 holds.
 
 ## Git workflow
