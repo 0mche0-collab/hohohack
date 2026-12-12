@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { Chat } from "@/components/chat";
+import { today } from "@/lib/clock";
 import { loadConversation } from "@/lib/conversations";
 import { currentUser } from "@/lib/session";
 
@@ -17,28 +18,46 @@ export default function HomePage() {
 
 async function CustomerChat() {
   const user = await currentUser();
-  if (!user) return <Notice>choose a user in the header to start.</Notice>;
+  if (!user) {
+    return (
+      <Notice title="Welcome to CareDesk">
+        Choose who you are with the switcher at the top right to start a conversation.
+      </Notice>
+    );
+  }
   if (user.role !== "customer") {
     return (
-      <Notice>
-        the chat is for customers. staff work on the{" "}
-        <Link href="/staff" className="text-e2e-green underline">
-          staff page
-        </Link>
-        .
+      <Notice title="The chat is for customers">
+        Staff work on the{" "}
+        <Link href="/staff" className="text-accent underline underline-offset-2">
+          staff requests
+        </Link>{" "}
+        page.
       </Notice>
     );
   }
 
-  const lines = loadConversation(user.id).map(({ role, text }) => ({ role, text }));
+  const lines = loadConversation(user.id).map(({ role, text, at }) => ({ role, text, at }));
   // Keyed by user, so a switch never carries one customer's lines into the next customer's chat (R2).
-  return <Chat key={user.id} initialLines={lines} />;
+  return <Chat key={user.id} initialLines={lines} firstName={user.name.split(" ")[0]!} dateLabel={dateLabel()} />;
 }
 
-function Notice({ children }: { children: ReactNode }) {
+// "Saturday, Dec 12": the shop's "today". The chat adds the time of day once it runs in the browser.
+function dateLabel(): string {
+  const day = new Date(`${today()}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return day;
+}
+
+function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-180 px-e2e-3 py-e2e-5">
-      <p className="type-body-m text-e2e-neutral-400">{children}</p>
+    <main className="mx-auto w-full max-w-[600px] px-5 pt-14">
+      <h1 className="text-2xl text-ink">{title}</h1>
+      <p className="mt-2 text-[15px] text-subtle">{children}</p>
     </main>
   );
 }
