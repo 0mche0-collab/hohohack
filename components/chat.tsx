@@ -164,7 +164,7 @@ export function Chat({
 
   return (
     <main className="relative flex min-h-0 flex-1 flex-col">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-end p-4">
+      <div className="pointer-events-none z-10 flex justify-end p-4 max-lg:shrink-0 max-lg:pb-0 lg:absolute lg:inset-x-0 lg:top-0">
         <Button
           data-testid="new-conversation"
           variant="outline"
@@ -179,7 +179,7 @@ export function Chat({
 
       {/* column-reverse keeps the view at the newest message. */}
       <div className="flex min-h-0 flex-1 [scrollbar-gutter:stable_both-edges] flex-col-reverse overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[600px] shrink-0 grow flex-col px-5 pt-8 pb-6">
+        <div className="mx-auto flex w-full max-w-[600px] shrink-0 grow flex-col px-5 pt-8 pb-6 max-lg:pt-4">
           {empty ? (
             <section className="animate-rise pt-6">
               <p className="text-[15px] text-subtle">
@@ -322,7 +322,7 @@ function Composer({
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col rounded-xl border border-line bg-surface p-3 shadow-[0_4px_16px_rgb(0_0_0/0.06)] transition focus-within:border-[#d4d4d8]"
+      className="flex flex-col rounded-xl border border-line bg-surface p-3 shadow-[0_4px_16px_rgb(0_0_0/0.06)] transition focus-within:border-[#c9c9ce] has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-accent"
     >
       <textarea
         ref={inputRef}
@@ -404,7 +404,8 @@ function stampLabel(at: string | undefined): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-  return `Today · ${time}`;
+  const day = at && at.slice(0, 10) !== new Date().toISOString().slice(0, 10) ? at.slice(0, 10) : "Today";
+  return `${day} · ${time}`;
 }
 
 // SPEC §4. The header's dropdown of the five users. Choosing one calls the login route and reloads the page.

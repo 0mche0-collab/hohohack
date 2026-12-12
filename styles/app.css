@@ -82,5 +82,7 @@
 }
 
 @utility animate-rise {
-  animation: rise 0.35s ease-out both;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 0.35s ease-out both;
+  }
 }

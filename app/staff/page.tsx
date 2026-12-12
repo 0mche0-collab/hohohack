@@ -115,10 +115,12 @@ function RequestRow({ request }: { request: SupportRequest }) {
       <dl className="mt-3">
         {facts.map(([label, value, chip], index) => (
           <div key={label} className="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-b-0">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-subtle">
-              {index + 1}
-            </span>
-            <dt className="flex-1 text-sm text-ink-soft">{label}</dt>
+            <dt className="flex flex-1 items-center gap-3 text-sm text-ink-soft">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-subtle">
+                {index + 1}
+              </span>
+              {label}
+            </dt>
             <dd className={clsx("text-right text-sm text-ink", chip && clsx("chip", chip))}>{value}</dd>
           </div>
         ))}
