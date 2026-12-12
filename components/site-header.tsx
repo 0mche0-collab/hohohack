@@ -2,26 +2,31 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { UserSwitcher } from "@/components/chat";
+import { InboxIcon } from "@/components/icons";
+import { PageTitle } from "@/components/nav";
+import { buttonClassName } from "@/components/ui/button";
 import { currentUser } from "@/lib/session";
 import { store } from "@/lib/store";
 
-// SPEC §4. The header with the user switcher (test id `user-switcher`). The switcher reads the session, so it
-// streams in behind <Suspense> and the rest of the header stays in the static shell.
+// SPEC §4. The header with the user switcher (test id `user-switcher`). The parts that read the session stream in
+// behind <Suspense>, so the rest of the header stays in the static shell.
 export function SiteHeader() {
-  const link =
-    "type-caption text-e2e-off-white hover:text-e2e-green focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-e2e-green";
   return (
-    <header className="border-b border-e2e-neutral-800">
-      <div className="mx-auto flex h-e2e-8 w-full max-w-312 items-center justify-between gap-e2e-3 px-e2e-3 md:px-e2e-6">
-        <Link href="/" className={link}>
-          caredesk
-        </Link>
-        <div className="flex items-center gap-e2e-3">
-          <Suspense fallback={<span className="type-caption text-e2e-neutral-500">…</span>}>
+    <header className="flex h-16 shrink-0 items-center border-b border-line">
+      <div className="flex w-14 shrink-0 justify-center max-md:w-16">
+        <Suspense fallback={<span className="size-8 rounded-lg bg-muted" />}>
+          <CurrentAvatar />
+        </Suspense>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-4 md:pl-24">
+        <PageTitle />
+        <div className="flex items-center gap-2">
+          <Suspense fallback={<span className="h-9 w-36 rounded-lg border border-line" />}>
             <CurrentUserSwitcher />
           </Suspense>
-          <Link href="/staff" className={link}>
-            [ staff ]
+          <Link href="/staff" className={buttonClassName("soft", "max-sm:hidden")}>
+            <InboxIcon size={15} />
+            Staff requests
           </Link>
         </div>
       </div>
@@ -33,4 +38,27 @@ async function CurrentUserSwitcher() {
   const user = await currentUser();
   const users = store().users.map(({ id, name, role }) => ({ id, name, role }));
   return <UserSwitcher users={users} currentId={user?.id ?? null} />;
+}
+
+const AVATAR_TONES = ["#f6d7c3", "#cfe0ff", "#d7f0dc", "#f3d4ea", "#e7defc"];
+
+async function CurrentAvatar() {
+  const user = await currentUser();
+  if (!user) return <span className="size-8 rounded-lg bg-muted" />;
+  const initials = user.name
+    .split(/[\s(]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+  const tone = AVATAR_TONES[store().users.findIndex((u) => u.id === user.id) % AVATAR_TONES.length];
+  return (
+    <span
+      title={user.name}
+      className="flex size-8 items-center justify-center rounded-lg text-xs font-medium text-ink"
+      style={{ backgroundColor: tone }}
+    >
+      {initials}
+    </span>
+  );
 }
