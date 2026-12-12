@@ -1,0 +1,8 @@
+{"id": "O01", "user": "ala", "message": "What's the status of order 1003?", "expect": {"contains": ["shipped"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O02", "user": "ala", "message": "How much did I pay for the K1 keyboard?", "expect": {"contains": ["349"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O03", "user": "ala", "message": "When was order 1001 delivered?", "expect": {"containsAny": ["2026-12-07", "December 7", "7 December", "Dec 7", "7 Dec", "07.12.2026", "12/07/2026"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O04", "user": "ala", "message": "Has my mouse arrived yet? I think it's order 1002.", "expect": {"containsAny": ["2026-11-20", "November 20", "20 November", "Nov 20", "20 Nov", "20.11.2026", "11/20/2026"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O05", "user": "bartek", "message": "what's the tracking number for my headphones?", "expect": {"contains": ["PL-TRK-59120256"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O06", "user": "celina", "message": "What's going on with my M1 mouse order?", "expect": {"contains": ["refund"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O07", "user": "ala", "message": "Has my cable shipped yet? It's order 1004.", "expect": {"contains": ["process"], "tools": ["listMyOrders", "getOrder"]}}
+{"id": "O08", "user": "dawid", "message": "What was the total for order 4001?", "expect": {"contains": ["499"], "tools": ["listMyOrders", "getOrder"]}}
