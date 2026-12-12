@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
+import { Suspense } from "react";
 import "@/styles/app.css";
 
 import { IconRail, Sidebar } from "@/components/nav";
+import { SafeguardBanner, SafeguardPanel } from "@/components/safeguards";
 import { SiteHeader } from "@/components/site-header";
 
 const interTight = Inter_Tight({ subsets: ["latin", "latin-ext"], variable: "--font-inter-tight" });
@@ -33,8 +35,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           <div className="flex min-h-0 flex-1">
             <IconRail />
-            <Sidebar />
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            <Sidebar>
+              <Suspense fallback={null}>
+                <SafeguardPanel />
+              </Suspense>
+            </Sidebar>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <Suspense fallback={null}>
+                <SafeguardBanner />
+              </Suspense>
+              {children}
+            </div>
           </div>
         </div>
       </body>

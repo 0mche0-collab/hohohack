@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { ChatIcon, DiamondIcon, InboxIcon, LogoMark } from "@/components/icons";
 
@@ -42,10 +43,11 @@ export function IconRail() {
   );
 }
 
-export function Sidebar() {
+// `children` goes under "How it works": the test-mode safeguard switches.
+export function Sidebar({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
   return (
-    <aside className="flex w-56 shrink-0 flex-col gap-6 border-r border-line px-3 py-5 max-md:hidden">
+    <aside className="flex w-56 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-3 py-5 max-md:hidden">
       <nav aria-label="pages" className="flex flex-col gap-1">
         {PAGES.map(({ href, short, icon: PageIcon }) => (
           <Link
@@ -70,6 +72,7 @@ export function Sidebar() {
           <li>A person on our team approves every refund and change.</li>
         </ul>
       </div>
+      {children}
     </aside>
   );
 }

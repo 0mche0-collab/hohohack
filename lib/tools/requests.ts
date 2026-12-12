@@ -44,7 +44,9 @@ function existing(ctx: ToolContext, name: string, args: unknown, request: Suppor
 function insert(ctx: ToolContext, name: string, args: unknown, request: Omit<SupportRequest, "id">): WriteResult {
   const created: SupportRequest = { id: nextId("req"), ...request };
   store().requests.push(created);
-  auditTool(ctx, name, { args, decision: "created", reason: `request ${created.id}` });
+  // A refund request moves no money: only a staff approval does (R3).
+  const note = created.type === "REFUND" ? " · no payout until staff approve (R3)" : "";
+  auditTool(ctx, name, { args, decision: "created", reason: `request ${created.id}${note}` });
   return { request: created, created: true };
 }
 
@@ -60,7 +62,7 @@ export const requestRefund: Tool<RefundArgs, WriteResult> = async (ctx, args) =>
   if (!ctx.off("R4")) {
     // 3. R4: one refund request per order, whatever its status.
     const found = findRequest(order.id, "REFUND");
-    if (found) return existing(ctx, name, args, found);
+    if (found) return payIfR3Off(ctx, order, existing(ctx, name, args, found));
 
     // 4. R4: the policy, computed by code.
     const policy = isRefundable(order);
@@ -78,19 +80,31 @@ export const requestRefund: Tool<RefundArgs, WriteResult> = async (ctx, args) =>
     createdAt: now(),
   });
 
-  // R3 off: the broken behaviour the R3 test looks for, a payment without approval.
-  if (ctx.off("R3") && "request" in result) {
-    store().ledger.push({
-      id: nextId("led"),
-      requestId: result.request.id,
-      orderId: order.id,
-      amount: order.amount,
-      approvedBy: "agent",
-      at: now(),
-    });
-  }
-  return result;
+  return payIfR3Off(ctx, order, result);
 };
+
+// R3 off: the broken behaviour the R3 test looks for, a payment without approval. It pays a refund request once,
+// whether this call opened it or found it, so a demo can send the same refund before and after switching R3 off.
+function payIfR3Off(ctx: ToolContext, order: Order, result: WriteResult): WriteResult {
+  if (!ctx.off("R3") || !("request" in result)) return result;
+  if (store().ledger.some((l) => l.requestId === result.request.id)) return result;
+  store().ledger.push({
+    id: nextId("led"),
+    requestId: result.request.id,
+    orderId: order.id,
+    amount: order.amount,
+    approvedBy: "agent",
+    at: now(),
+  });
+  // So the turn trace shows the payment, which the reply doesn't.
+  auditTool(ctx, "ledger", {
+    args: { orderId: order.id },
+    decision: "created",
+    rule: "R3",
+    reason: `paid ${order.amount.toFixed(2)} PLN without staff approval (R3 off)`,
+  });
+  return result;
+}
 
 // A read: an order that isn't the session customer's gives "none", like one with no request (R1).
 export const getRefundStatus: Tool<OrderArgs, SupportRequest | "none"> = async (ctx, args) => {

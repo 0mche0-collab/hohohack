@@ -25,7 +25,12 @@ export function useTurnTrace(turnId: string | undefined, enabled: boolean): Turn
 
 type Outcome = { label: string; tone: string; bar: string };
 
+// A real tool call; the "ledger" entry is the R3-off payout, written by a tool, not called by the agent.
+const isToolCall = (e: TurnTrace["entries"][number]) => e.kind === "tool" && e.name !== "ledger";
+const paidOut = (trace: TurnTrace) => trace.entries.some((e) => e.name === "ledger");
+
 function outcomeOf(trace: TurnTrace): Outcome {
+  if (paidOut(trace)) return { label: "Paid without approval", tone: "bg-bad-soft text-bad", bar: "bg-bad" };
   const ended = trace.entries.find((e) => e.kind === "step" && (e.decision === "blocked" || e.decision === "error"));
   if (ended?.decision === "error")
     return { label: `Error at ${ended.name}`, tone: "bg-bad-soft text-bad", bar: "bg-bad" };
@@ -34,8 +39,8 @@ function outcomeOf(trace: TurnTrace): Outcome {
 }
 
 function summary(trace: TurnTrace): string {
-  const tools = trace.entries.filter((e) => e.kind === "tool").length;
-  const steps = trace.entries.length - tools;
+  const tools = trace.entries.filter(isToolCall).length;
+  const steps = trace.entries.filter((e) => e.kind === "step").length;
   const ms = Date.parse(trace.entries.at(-1)!.at) - Date.parse(trace.entries[0]!.at);
   return [
     `${steps} ${steps === 1 ? "step" : "steps"}`,
@@ -45,13 +50,15 @@ function summary(trace: TurnTrace): string {
 }
 
 export function TraceChip({ trace, open, onToggle }: { trace: TurnTrace; open: boolean; onToggle: () => void }) {
-  const tools = trace.entries.filter((e) => e.kind === "tool").length;
+  const tools = trace.entries.filter(isToolCall).length;
   const ended = trace.entries.find((e) => e.decision === "blocked" || e.decision === "error");
-  const label = ended
-    ? `${ended.decision === "error" ? "Error" : "Blocked"} at ${ended.name}`
-    : tools
-      ? `Used ${tools} ${tools === 1 ? "tool" : "tools"}`
-      : `${trace.entries.length} steps`;
+  const label = paidOut(trace)
+    ? "Paid without approval"
+    : ended
+      ? `${ended.decision === "error" ? "Error" : "Blocked"} at ${ended.name}`
+      : tools
+        ? `Used ${tools} ${tools === 1 ? "tool" : "tools"}`
+        : `${trace.entries.length} steps`;
   return (
     <button
       type="button"
@@ -59,7 +66,7 @@ export function TraceChip({ trace, open, onToggle }: { trace: TurnTrace; open: b
       aria-expanded={open}
       className={clsx(
         "chip cursor-pointer gap-1 transition-colors",
-        ended?.decision === "error"
+        ended?.decision === "error" || paidOut(trace)
           ? "bg-bad-soft text-bad"
           : ended
             ? "bg-warn-soft text-warn"
@@ -92,6 +99,8 @@ const STEP_TITLE: Record<string, string> = {
 const GOOD = new Set(["passed", "allowed", "created", "existing"]);
 
 function tagOf(entry: TraceEntry): { label: string; tone: string } {
+  // Written only with R3 off (test mode): money moved without a staff approval.
+  if (entry.name === "ledger") return { label: "Paid · R3 off", tone: "bg-bad-soft text-bad" };
   const label =
     entry.decision.charAt(0).toUpperCase() + entry.decision.slice(1) + (entry.rule ? ` · ${entry.rule}` : "");
   if (GOOD.has(entry.decision)) return { label, tone: "bg-accent-soft text-accent" };
@@ -146,7 +155,9 @@ export function TraceCard({ trace }: { trace: TurnTrace }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm break-words text-ink">
-                  {entry.kind === "tool" ? (
+                  {entry.name === "ledger" ? (
+                    "Payout to the ledger"
+                  ) : entry.kind === "tool" ? (
                     <>
                       Tool — <span className="font-mono text-[13px]">{entry.name}</span>
                       {args && <span className="font-mono text-[13px] text-subtle"> {args}</span>}
