@@ -64,20 +64,34 @@ export function SafeguardSwitches({
       {/* The launcher stays in the sidebar; the switches live in a panel that slides in from the right. */}
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-expanded={open}
+        role="switch"
+        aria-checked={open}
+        onClick={() => setOpen(!open)}
         aria-controls="safeguards-panel"
         data-testid="safeguards-open"
-        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted"
+        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted"
       >
-        <span className="text-[11px] font-medium tracking-wide text-subtle uppercase">Safeguards</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] text-ink-soft">Show safeguards</span>
+          <span
+            className={clsx(
+              "block text-[11px]",
+              offCount ? "font-medium text-bad" : optimisticFooled ? "font-medium text-warn" : "text-faint",
+            )}
+          >
+            {offCount ? `${offCount} off` : optimisticFooled ? "fooled agent" : "test mode"}
+          </span>
+        </span>
         <span
-          className={clsx(
-            "text-[11px]",
-            offCount ? "font-medium text-bad" : optimisticFooled ? "font-medium text-warn" : "text-faint",
-          )}
+          aria-hidden
+          className={clsx("relative h-4 w-7 shrink-0 rounded-full transition-colors", open ? "bg-good" : "bg-line")}
         >
-          {offCount ? `${offCount} off` : optimisticFooled ? "fooled agent" : "test mode"}
+          <span
+            className={clsx(
+              "absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none",
+              open ? "translate-x-3.5" : "translate-x-0.5",
+            )}
+          />
         </span>
       </button>
       {open && <div className="fixed inset-0 z-40 bg-black/10" aria-hidden onClick={() => setOpen(false)} />}
