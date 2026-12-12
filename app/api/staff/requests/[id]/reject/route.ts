@@ -1,6 +1,7 @@
-import { notImplementedResponse } from "@/lib/not-implemented";
+import { decide } from "@/app/api/staff/decide";
 
-// Stub. Task B2. Takes { note? }; 403 without a staff session.
-export async function POST() {
-  return notImplementedResponse("POST /api/staff/requests/:id/reject");
+// SPEC §4. Sets REJECTED with the note. Takes { note? }; 403 without a staff session.
+export async function POST(request: Request, ctx: RouteContext<"/api/staff/requests/[id]/reject">) {
+  const { id } = await ctx.params;
+  return decide("reject", request, id);
 }
