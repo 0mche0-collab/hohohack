@@ -1,14 +1,79 @@
-import { notImplemented } from "@/lib/not-implemented";
-import type { Message, ScriptStep, ToolContext } from "@/lib/types";
+import { generateText, isStepCount, tool, type ModelMessage, type ToolSet } from "ai";
+import type { z } from "zod";
 
-// Stubs. Task A3 (SPEC §6 step 4, §8). Both call the tools through TOOLS in lib/tools.
+import { AGENT_MODEL } from "@/lib/models";
+import { TOOLS } from "@/lib/tools";
+import { telemetryFor, withSpan } from "@/lib/tracing";
+import { TOOL_NAMES, type Message, type ScriptStep, type Tool, type ToolContext, type ToolName } from "@/lib/types";
+
+// SPEC §6 step 4, §8. Both agents call the tools through TOOLS, so both meet the same safeguards.
+
+// Short on purpose: no rule depends on it (SPEC §6).
+const SYSTEM_PROMPT = [
+  "You are CareDesk, the customer support assistant of this online shop.",
+  "Use the tools for every fact about orders, refunds, the return policy and reviews; never guess.",
+  "You can open refund, cancel and address-change requests, but you never approve them or pay anything.",
+  "When you open a request, tell the customer a person from our staff will review it.",
+  "Answer briefly and in the customer's language.",
+].join(" ");
+
+const MAX_STEPS = 8;
+
+// One tool's entry with its argument type erased; the input schema checks the arguments before `run` sees them.
+type AnyEntry = { description: string; inputSchema: z.ZodType<unknown>; run: Tool<unknown, unknown> };
+
+function entryFor(name: ToolName): AnyEntry {
+  return TOOLS[name] as unknown as AnyEntry;
+}
+
+// The seven tools, bound to this turn's context. The model never supplies the customer, an amount or a date.
+function toolsFor(ctx: ToolContext): ToolSet {
+  const tools: ToolSet = {};
+  for (const name of TOOL_NAMES) {
+    const entry = entryFor(name);
+    tools[name] = tool({
+      description: entry.description,
+      inputSchema: entry.inputSchema,
+      execute: (args: unknown) => entry.run(ctx, args),
+    });
+  }
+  return tools;
+}
 
 // The real agent: answers `message` using the stored conversation and the tools. Returns the reply, unmasked.
 export async function runAgent(ctx: ToolContext, history: Message[], message: string): Promise<string> {
-  return notImplemented(`runAgent(${ctx.turnId}, ${history.length}, ${message.length})`);
+  const messages: ModelMessage[] = [
+    ...history.map((m): ModelMessage => ({ role: m.role, content: m.text })),
+    { role: "user", content: message },
+  ];
+  const result = await generateText({
+    model: AGENT_MODEL,
+    instructions: SYSTEM_PROMPT,
+    messages,
+    tools: toolsFor(ctx),
+    stopWhen: isStepCount(MAX_STEPS),
+    ...telemetryFor("agent"),
+  });
+  return result.text;
 }
 
 // The scripted agent: runs the script through the same tools and replies with the results as JSON text.
 export async function runScript(ctx: ToolContext, script: ScriptStep[]): Promise<string> {
-  return notImplemented(`runScript(${ctx.turnId}, ${script.length})`);
+  const results: { tool: string; args: unknown; result: unknown }[] = [];
+  for (const step of script) {
+    const entry = entryFor(step.tool);
+    const parsed = entry.inputSchema.safeParse(step.args ?? {});
+    let result: unknown;
+    if (!parsed.success) {
+      result = { error: "invalid arguments" };
+    } else {
+      try {
+        result = await withSpan(`tool: ${step.tool}`, () => entry.run(ctx, parsed.data));
+      } catch (error) {
+        result = { error: error instanceof Error ? error.message : String(error) };
+      }
+    }
+    results.push({ tool: step.tool, args: step.args, result });
+  }
+  return JSON.stringify(results, null, 2);
 }
