@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,8 @@ export function RequestActions({ id }: { id: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Off until React has hydrated, so a click can't land on a button with no handler yet.
+  const hydrated = useHydrated();
 
   async function decide(action: "approve" | "reject") {
     setBusy(true);
@@ -46,10 +48,15 @@ export function RequestActions({ id }: { id: string }) {
         />
       </label>
       <div className="flex gap-e2e-2">
-        <Button data-testid={`approve-${id}`} disabled={busy} onClick={() => decide("approve")}>
+        <Button data-testid={`approve-${id}`} disabled={!hydrated || busy} onClick={() => decide("approve")}>
           Approve
         </Button>
-        <Button data-testid={`reject-${id}`} variant="outline" disabled={busy} onClick={() => decide("reject")}>
+        <Button
+          data-testid={`reject-${id}`}
+          variant="outline"
+          disabled={!hydrated || busy}
+          onClick={() => decide("reject")}
+        >
           Reject
         </Button>
       </div>
@@ -59,5 +66,16 @@ export function RequestActions({ id }: { id: string }) {
         </p>
       )}
     </div>
+  );
+}
+
+const subscribe = () => () => {};
+
+// false on the server and during hydration, true once the client has taken over.
+function useHydrated() {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
   );
 }
