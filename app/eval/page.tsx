@@ -111,9 +111,9 @@ function Overview({ report }: { report: EvalReport }) {
   const info: [string, string][] = [
     ["Time", new Date(report.time).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC"],
     ["Commit", report.commit.slice(0, 7)],
-    ["Agent", report.agent],
-    ["Models", `${report.models.agent} · guard ${report.models.guard}`],
     ["Duration", duration(report.durationMs)],
+    ["Agent model", report.models.agent],
+    ["Guard model", report.models.guard],
     ["Server", report.server],
   ];
 
@@ -260,7 +260,7 @@ function Categories({ report }: { report: EvalReport }) {
     <section aria-label="results by category" className="mt-10">
       <h2 className="text-[17px] text-ink">By category</h2>
       <p className="mt-0.5 text-sm text-subtle">Each gold set with its passed cases. Pick a case to read it.</p>
-      <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+      <ul className="mt-3 grid items-start gap-4 sm:grid-cols-2">
         {sets.map((set) => (
           <SetCard key={set} set={set} cases={report.cases.filter((c) => c.set === set)} />
         ))}
