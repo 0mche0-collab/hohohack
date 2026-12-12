@@ -281,7 +281,7 @@ export function Chat({
       </div>
 
       {!empty && (
-        <div className="shrink-0 [scrollbar-gutter:stable_both-edges] overflow-hidden pb-6">
+        <div className="shrink-0 [scrollbar-gutter:stable_both-edges] overflow-hidden pt-1 pb-6">
           <div className="mx-auto w-full max-w-[600px] px-5">{composer}</div>
         </div>
       )}
@@ -322,7 +322,7 @@ function Composer({
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col rounded-xl border border-line bg-surface p-3 shadow-[0_4px_16px_rgb(0_0_0/0.06)] transition focus-within:border-[#c9c9ce] has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-accent"
+      className="flex flex-col rounded-xl border border-line bg-surface p-3 shadow-[0_4px_16px_rgb(0_0_0/0.06)] transition focus-within:border-accent/60 focus-within:shadow-[0_0_0_3px_rgb(58_91_217/0.12),0_4px_16px_rgb(0_0_0/0.06)]"
     >
       <textarea
         ref={inputRef}
