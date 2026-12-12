@@ -5,6 +5,7 @@ import { LangfuseSpanProcessor } from "@langfuse/otel";
 import { LangfuseOtelSpanAttributes, propagateAttributes, startActiveObservation } from "@langfuse/tracing";
 import { LangfuseVercelAiSdkIntegration } from "@langfuse/vercel-ai-sdk";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+import type { ReadableSpan, SpanProcessor } from "@opentelemetry/sdk-trace-node";
 import { registerTelemetry } from "ai";
 import { mask } from "@/lib/mask";
 
@@ -47,6 +48,40 @@ function safeMask({ data }: { data: unknown }): unknown {
   }
 }
 
+// Attribute keys that hold ids, model names or Langfuse's own fields (masked by the `mask` hook above). Not masked here.
+const UNMASKED_KEY = /^langfuse\.|(^|[._])id$|Id$|model|operation\.name|^(user|session)\.id$/;
+
+type MutableAttributes = Record<string, unknown>;
+
+function maskAttributes(attributes: MutableAttributes | undefined) {
+  if (!attributes) return;
+  for (const [key, value] of Object.entries(attributes)) {
+    if (UNMASKED_KEY.test(key)) continue;
+    if (typeof value !== "string" && !Array.isArray(value)) continue;
+    try {
+      attributes[key] = maskDeep(value);
+    } catch {
+      attributes[key] = "[masking failed]";
+    }
+  }
+}
+
+// Runs before the Langfuse processor and masks the AI SDK's attributes (ai.prompt.messages, ai.response.text,
+// ai.toolCall.args, gen_ai.*), which the Langfuse `mask` hook does not cover. Mutates the ended span in place.
+class MaskingSpanProcessor implements SpanProcessor {
+  onStart() {}
+  onEnd(span: ReadableSpan) {
+    try {
+      maskAttributes(span.attributes as MutableAttributes);
+      for (const event of span.events) maskAttributes(event.attributes as MutableAttributes | undefined);
+    } catch {
+      warnOnce("Masking span attributes failed.");
+    }
+  }
+  async forceFlush() {}
+  async shutdown() {}
+}
+
 // Sets up the span processor and the AI SDK integration once. Called from instrumentation.ts and lazily on first use.
 export function initTracing(): LangfuseSpanProcessor | null {
   if (g.__caredeskTracing) return g.__caredeskTracing.processor;
@@ -67,7 +102,7 @@ export function initTracing(): LangfuseSpanProcessor | null {
       baseUrl: process.env.LANGFUSE_BASE_URL || process.env.LANGFUSE_HOST || undefined,
       mask: safeMask,
     });
-    const provider = new NodeTracerProvider({ spanProcessors: [processor] });
+    const provider = new NodeTracerProvider({ spanProcessors: [new MaskingSpanProcessor(), processor] });
     provider.register();
     registerTelemetry(new LangfuseVercelAiSdkIntegration());
     state.processor = processor;
