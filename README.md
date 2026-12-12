@@ -100,7 +100,9 @@ Other targets:
    npm run dev:test
    ```
 
-3. Open http://localhost:3000 and pick a user in the header's switcher. Customers `ala`, `bartek`, `celina` and `dawid` get the chat at `/`. `sara` is staff and gets `/staff`, where she approves or rejects requests next to facts computed by code.
+3. Open http://localhost:3000. The toggle at the top switches between the two sides:
+   - **Customer Support Agent:** the chat. Pick a customer (`ala`, `bartek`, `celina` or `dawid`) in the dropdown on the right.
+   - **Admin Panel:** you're logged in as `sara`, the staff user. The **Pending requests** tab is where she approves or rejects requests next to facts computed by code. The **Eval report** tab shows the last `npm run eval`.
 
 In test mode each assistant reply has a chip such as "Used 2 tools". It opens a card with what happened in that turn: each step and tool call with its decision, the rule id when a safeguard refused, and a link to the Langfuse trace when tracing is on. It is read from the audit log through `GET /api/turns/:turnId`, shows only your own entries, masked, and no test depends on it.
 
