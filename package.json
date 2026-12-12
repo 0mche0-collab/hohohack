@@ -1,17 +1,19 @@
 {
-  "name": "e2e-ai-chat",
+  "name": "caredesk",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
   "scripts": {
     "dev": "next dev",
+    "dev:test": "TEST_MODE=1 FIXED_TODAY=2026-12-12 next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
+    "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "e2e run"
+    "test:e2e": "e2e run",
+    "eval": "node eval/run-eval.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.199",
