@@ -4,8 +4,8 @@ import "@/styles/e2e.css";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "e2e ai chat",
-  description: "A support chat on a real model through the AI SDK, tested end to end with e2e.",
+  title: "CareDesk",
+  description: "Support chat for an online shop. The agent opens requests; a staff member approves them.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

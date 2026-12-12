@@ -1,161 +1,112 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
 import { useRef, useState, useSyncExternalStore, type SubmitEvent } from "react";
 
-import { OrderCard } from "@/components/order-card";
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
-import type { ChatMessage } from "@/lib/assistant";
+import type { ChatRequest, ChatResponse } from "@/lib/types";
 
-const SUGGESTIONS = ["do i get free shipping on two t-shirts?", "where is order E2E-1002?", "how do returns work?"];
+// Stub of the chat page's client side. Task B1 loads the stored conversation and finishes the page (SPEC §4).
+// The contract is here already: it posts ChatRequest, shows ChatResponse.reply whole, and carries the test ids.
 
-export function Chat({ model }: { model: string }) {
-  const { messages, sendMessage, regenerate, status, error } = useChat<ChatMessage>();
+type Line = { role: "user" | "assistant"; text: string };
+
+export function Chat() {
+  const [lines, setLines] = useState<Line[]>([]);
   const [input, setInput] = useState("");
+  const [answering, setAnswering] = useState(false);
+  const [failed, setFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
-  const answering = status === "submitted" || status === "streaming";
-  const empty = messages.length === 0;
 
-  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    sendMessage({ text: input.trim() });
+    const message = input.trim();
     setInput("");
+    setFailed(false);
+    setAnswering(true);
+    setLines((before) => [...before, { role: "user", text: message }]);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message } satisfies ChatRequest),
+      });
+      if (!response.ok) throw new Error(`POST /api/chat answered ${response.status}`);
+      const { reply } = (await response.json()) as ChatResponse;
+      setLines((before) => [...before, { role: "assistant", text: reply }]);
+    } catch (error) {
+      console.error(error);
+      setFailed(true);
+    } finally {
+      setAnswering(false);
+      inputRef.current?.focus();
+    }
   }
 
-  function ask(suggestion: string) {
-    sendMessage({ text: suggestion });
-    // The suggestions go away, so keep the keyboard on the message box.
-    inputRef.current?.focus();
-  }
-
-  // The message box keeps its place among the children, so it stays mounted (and focused) after the first message.
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      {empty ? (
-        <div className="mx-auto mt-auto w-full max-w-180 px-e2e-3 pb-e2e-5 text-center">
-          <p className="type-caption text-e2e-mint">e2e store support</p>
-          <h1 className="mt-e2e-2 type-h2 text-e2e-off-white">how can we help?</h1>
-          <p className="mx-auto mt-e2e-3 max-w-120 type-body-l text-e2e-neutral-400">
-            a support chat on a real model, tested end to end with e2e: each reply is judged for what it means, not its
-            exact words.
-          </p>
-        </div>
-      ) : (
-        // column-reverse keeps the view at the newest message while a reply streams in.
-        <div className="flex flex-1 [scrollbar-gutter:stable_both-edges] flex-col-reverse overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-180 flex-col gap-e2e-4 px-e2e-3 py-e2e-5">
-            <ol aria-label="conversation" className="flex flex-col gap-e2e-4">
-              {messages.map((message) => (
-                <Message key={message.id} message={message} />
-              ))}
-            </ol>
-            {answering && (
-              <p role="status" className="flex items-center gap-e2e-1 pl-e2e-6 type-caption text-e2e-neutral-500">
-                <span aria-hidden="true" className="size-1.5 bg-e2e-green motion-safe:animate-pulse" />
-                answering…
-              </p>
+      {/* column-reverse keeps the view at the newest message. */}
+      <div className="flex flex-1 [scrollbar-gutter:stable_both-edges] flex-col-reverse overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-180 flex-col gap-e2e-4 px-e2e-3 py-e2e-5">
+          <ol aria-label="conversation" className="flex flex-col gap-e2e-4">
+            {lines.map((line, index) =>
+              line.role === "user" ? (
+                <li key={index} className="flex justify-end">
+                  <span className="sr-only">you: </span>
+                  <p
+                    data-testid="message-user"
+                    className="max-w-[85%] bg-e2e-neutral-800 px-e2e-2 py-e2e-1 type-body-m whitespace-pre-wrap text-e2e-off-white"
+                  >
+                    {line.text}
+                  </p>
+                </li>
+              ) : (
+                <li key={index} className="flex flex-col gap-e2e-1">
+                  <p className="type-caption text-e2e-neutral-500">caredesk</p>
+                  <p data-testid="message-assistant" className="type-body-m whitespace-pre-wrap text-e2e-off-white">
+                    {line.text}
+                  </p>
+                </li>
+              ),
             )}
-            {error && (
-              <div className="flex items-center justify-between gap-e2e-2 border border-e2e-mint py-e2e-1 pr-e2e-1 pl-e2e-2 sm:ml-e2e-6">
-                <p role="alert" className="type-body-s text-e2e-mint">
-                  something went wrong. the assistant didn&apos;t answer.
-                </p>
-                <Button variant="outline" className="shrink-0" onClick={() => regenerate()}>
-                  retry
-                </Button>
-              </div>
-            )}
-          </div>
+          </ol>
+          {answering && (
+            <p role="status" className="flex items-center gap-e2e-1 type-caption text-e2e-neutral-500">
+              <span aria-hidden="true" className="size-1.5 bg-e2e-green motion-safe:animate-pulse" />
+              answering…
+            </p>
+          )}
+          {failed && (
+            <p role="alert" className="border border-e2e-mint px-e2e-2 py-e2e-1 type-body-s text-e2e-mint">
+              something went wrong. the assistant didn&apos;t answer.
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
       {/* The same gutters as the conversation, so both center on one line whether or not a scrollbar shows. */}
-      <div className="shrink-0 [scrollbar-gutter:stable_both-edges] overflow-hidden">
+      <div className="shrink-0 [scrollbar-gutter:stable_both-edges] overflow-hidden pb-e2e-3">
         <form onSubmit={onSubmit} className="mx-auto w-full max-w-180 px-e2e-3">
           <div className="flex items-center gap-e2e-1 bg-e2e-neutral-800 p-e2e-1 pl-e2e-2 focus-within:outline-2 focus-within:outline-e2e-green">
             <input
               ref={inputRef}
+              data-testid="chat-input"
               aria-label="message"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               // A message typed before React hydrates would be lost.
               readOnly={!hydrated}
-              // After an error, retry sends the question again.
-              disabled={error != null}
-              placeholder="ask the store a question"
+              placeholder="ask about your orders"
               autoComplete="off"
-              className="h-e2e-6 min-w-0 flex-1 bg-transparent type-body-m text-e2e-off-white caret-e2e-green outline-none placeholder:text-e2e-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-e2e-6 min-w-0 flex-1 bg-transparent type-body-m text-e2e-off-white caret-e2e-green outline-none placeholder:text-e2e-neutral-500"
             />
-            <Button type="submit" disabled={!input.trim() || answering || error != null} className="shrink-0">
+            <Button data-testid="chat-send" type="submit" disabled={!input.trim() || answering} className="shrink-0">
               send
             </Button>
           </div>
         </form>
       </div>
-
-      {empty ? (
-        <ul
-          aria-label="suggestions"
-          className="mx-auto mb-auto flex w-full max-w-180 flex-wrap justify-center gap-e2e-1 px-e2e-3 pt-e2e-2"
-        >
-          {SUGGESTIONS.map((suggestion) => (
-            <li key={suggestion}>
-              <button
-                type="button"
-                onClick={() => ask(suggestion)}
-                // A tap before React hydrates would do nothing.
-                disabled={!hydrated}
-                className="flex min-h-e2e-5 cursor-pointer items-center border border-e2e-neutral-700 px-e2e-2 py-e2e-1 type-body-s text-e2e-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-e2e-green disabled:cursor-not-allowed"
-              >
-                {suggestion}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <p className="px-e2e-3 pt-e2e-2 pb-e2e-3 text-center type-code-s text-e2e-neutral-500">
-        {model} · Vercel AI Gateway
-      </p>
     </main>
-  );
-}
-
-function Message({ message }: { message: ChatMessage }) {
-  if (message.role === "user") {
-    const text = message.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
-    return (
-      <li className="flex justify-end">
-        <span className="sr-only">you: </span>
-        <p className="max-w-[85%] bg-e2e-neutral-800 px-e2e-2 py-e2e-1 type-body-m whitespace-pre-wrap text-e2e-off-white">
-          {text}
-        </p>
-      </li>
-    );
-  }
-
-  return (
-    <li className="flex gap-e2e-2">
-      <span className="grid size-e2e-4 shrink-0 place-items-center border border-e2e-neutral-800 bg-e2e-neutral-800/40 text-e2e-off-white">
-        <Logo variant="sign" label="" className="h-e2e-2 w-auto" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-e2e-1 pt-e2e-half">
-        <p className="type-caption text-e2e-neutral-500">assistant</p>
-        {message.parts.map((part, index) => {
-          if (part.type === "text" && part.text) {
-            return (
-              <p key={index} className="type-body-m whitespace-pre-wrap text-e2e-off-white">
-                {part.text}
-              </p>
-            );
-          }
-          if (part.type === "tool-lookUpOrder") return <OrderCard key={part.toolCallId} part={part} />;
-          return null;
-        })}
-      </div>
-    </li>
   );
 }
 
