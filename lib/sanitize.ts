@@ -8,7 +8,7 @@ export const MAX_MESSAGE_LENGTH = 2000;
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 
 // Zero-width and invisible formatting characters, including bidi overrides.
-const ZERO_WIDTH_CHARS = /[­᠎​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+const ZERO_WIDTH_CHARS = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 // Script and markup tags: `<script>`, `</div>`, `<img src=x onerror=...>`, `<!-- -->`.
 // A tag starts with a letter, `/` or `!` right after `<`, so "a < b" and "<3" pass.
