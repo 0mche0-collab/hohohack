@@ -41,7 +41,7 @@ Phase 0 also leaves these shared files. No later task owns them; a change to one
 | File | Holds |
 | --- | --- |
 | `lib/tools/index.ts` | `TOOLS`: each tool's description, input schema and function. The real agent and the scripted agent both call through it |
-| `lib/models.ts` | `AGENT_MODEL` and `GUARD_MODEL` |
+| `lib/models.ts` | `AGENT_MODEL` and `GUARD_MODEL`, ready to pass to the AI SDK. The one place that names the provider |
 | `lib/test-config.ts` | `testConfig()`, `isOff(rule)`, `isTestMode()` |
 | `lib/not-implemented.ts` | What a stub throws or answers. A file that still imports it isn't built yet |
 | `package.json`, `e2e.config.ts`, `next.config.ts` | Scripts, dependencies and the test runner's setup. Only A4 adds dependencies |

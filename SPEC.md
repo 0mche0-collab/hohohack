@@ -26,15 +26,15 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 
 ## 2. Stack
 
-- One Next.js app in TypeScript, built on the `e2e-ai-chat` starter (github.com/e2e-inc/e2e-ai-chat). Keep its layout, model client and test setup.
+- One Next.js app in TypeScript, built on the `e2e-ai-chat` starter (github.com/e2e-inc/e2e-ai-chat). Keep its layout and test setup. Model calls go straight to the Anthropic API through the AI SDK's Anthropic provider, not through the starter's gateway.
 - The AI SDK runs the agent loop.
 - All data lives in memory in one store object held on `globalThis`, so every route sees the same instance.
 - Environment variables, in `.env.local` or `.env` (never committed) with a `.env.example`:
 
 | Variable | Meaning |
 | --- | --- |
-| `AI_GATEWAY_API_KEY` | The Vercel AI Gateway key. Every model call goes through the gateway, as in the starter |
-| `AGENT_MODEL` | Model for the agent, as a gateway id. Default: `anthropic/claude-haiku-5.5` (Claude Haiku 5.5) |
+| `ANTHROPIC_API_KEY` | The Anthropic API key. The agent, the guards and the test runner's agent all use it |
+| `AGENT_MODEL` | Model for the agent. Default: `claude-haiku-5-5` |
 | `GUARD_MODEL` | Model for the judge and the guardrail. Same default |
 | `FIXED_TODAY` | Date used as "today", `2026-12-12`. Unset means the real date |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and the host variable | Langfuse Cloud project. Without them tracing is off and everything else works |
