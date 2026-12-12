@@ -57,9 +57,12 @@ export async function logInAs(
  * Exact typing on purpose: the message is the test's input, word for word.
  */
 export async function sendMessage(screen: Screen, message: string): Promise<Locator> {
+  const input = screen.getByTestId("chat-input");
   const replies = screen.getByTestId("message-assistant");
+  // The stored conversation and the input stream in together behind <Suspense>: count only once they are there.
+  await input.waitFor();
   const before = await replies.count();
-  await screen.getByTestId("chat-input").fill(message);
+  await input.fill(message);
   await screen.getByTestId("chat-send").tap();
   // The new reply is the next one in the list.
   const reply = replies.nth(before);
