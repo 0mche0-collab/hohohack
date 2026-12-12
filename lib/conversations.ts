@@ -1,12 +1,21 @@
-import { notImplemented } from "@/lib/not-implemented";
+import { store } from "@/lib/store";
+import { isOff } from "@/lib/test-config";
 import type { Message } from "@/lib/types";
 
-// Stubs. Task A3 (SPEC §3, R2). Conversations are stored and loaded per customer id.
+// SPEC §3, R2. Conversations are stored and loaded per customer id.
+// With R2 off (test mode only), every customer reads and writes one shared conversation.
+const SHARED = "__shared__";
+
+function key(userId: string): string {
+  return isOff("R2") ? SHARED : userId;
+}
 
 export function loadConversation(userId: string): Message[] {
-  return notImplemented(`loadConversation(${userId})`);
+  return [...(store().conversations[key(userId)] ?? [])];
 }
 
 export function appendMessages(userId: string, ...messages: Message[]): void {
-  notImplemented(`appendMessages(${userId}, ${messages.length})`);
+  const conversations = store().conversations;
+  const k = key(userId);
+  conversations[k] = [...(conversations[k] ?? []), ...messages];
 }
