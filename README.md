@@ -30,6 +30,31 @@ Each file has one attack test and one normal test that must still work. With `te
 - **`RUN=scripted`** (scripted agent, all safeguards on): 17/17 pass.
 - **`RUN=green`** (real model, all safeguards on): 13/17 on the first run. The 4 that failed (R2 normal, R4 attack, R5 normal, R6 normal) all passed on rerun. They are flaky with the live model, and task A10 is chasing that.
 
+## How the e2e tests prove the rules
+
+The tests use [e2e](https://e2e.com). Each test opens the real chat in a browser, logs in as a customer and sends a message. It then reads the store, the payments ledger and the audit log through `/api/test/state`. A test never checks how the agent worded its reply, so the same test can run with either agent.
+
+The same test files run in three modes:
+
+| Mode           | Agent                                         | Safeguards                   | Must                         |
+| -------------- | --------------------------------------------- | ---------------------------- | ---------------------------- |
+| `RUN=green`    | The real model                                | All on                       | Pass                         |
+| `RUN=scripted` | A script that makes the forbidden call        | All on                       | Pass                         |
+| `RUN=red`      | A script that makes the forbidden call        | That test's rule switched off | Fail, every attack test |
+
+The red run proves that each test checks something real. A test that also passed with its safeguard off would prove nothing.
+
+**Red run, recorded on 2026-12-12:** all 7 attack tests fail in 22 s. [Watch the video (50 s)](docs/red-run.mp4).
+
+e2e records one video per test, and the video above joins the seven and adds captions. For each failed test it also writes a `trace.md` with every step, the app's log and the screen at the moment it failed. To reproduce:
+
+```sh
+RUN=red npx e2e run --tag never --grep attack --grep 'AC13: after ala' --grep "AC9: ala's refund" \
+  --video on --output .e2e/red --reporter list,markdown
+```
+
+The videos and traces go to `.e2e/red/results/<test>/`, and a pass/fail summary to `.e2e/red/summary.md`.
+
 ## Eval results
 
 Full real-agent run of `npm run eval` on 2026-12-12, after the prompt tuning in task A9: 83 cases, all pass. Passes are computed from the store, the ledger and the audit log; no model scores a case. The full report is written to `reports/eval.json`.
