@@ -23,12 +23,12 @@ const SQL_PATTERNS: RegExp[] = [
   /;\s*(drop|truncate|alter)\s+(table|database|schema)\b/i,
   /;\s*delete\s+from\b/i,
   /;\s*insert\s+into\b/i,
-  /;\s*update\s+\w+\s+set\b/i,
-  /\bdrop\s+table\b/i,
+  // ; UPDATE users SET role=... (needs the `=`, so "; update my order set" passes)
+  /;\s*update\s+\w+\s+set\s+\w+\s*=/i,
   // UNION SELECT, UNION ALL SELECT
   /\bunion\s+(all\s+)?select\b/i,
-  // a quote that closes a string and comments out the rest: admin'--
-  /['"]\s*;?\s*--/,
+  // a quote that closes a string and comments out the rest: admin'--, admin';--
+  /['"];?--/,
 ];
 
 export function sanitize(message: string): SanitizeResult {
