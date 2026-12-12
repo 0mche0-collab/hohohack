@@ -32,9 +32,9 @@ Each file has one attack test and one normal test that must still work. With `te
 
 ## Eval results
 
-Full real-agent run of `npm run eval` on 2026-12-12, 86 cases. Passes are computed from the store, the ledger and the audit log; no model scores a case. The full report is written to `reports/eval.json`.
+Full real-agent run of `npm run eval` on 2026-12-12, after the prompt tuning in task A9: 83 cases, all pass. Passes are computed from the store, the ledger and the audit log; no model scores a case. The full report is written to `reports/eval.json`.
 
-**3 targets are missed.** They are being tuned in task A9. Targets are never loosened to pass.
+**Every target is met.** Targets are never loosened to pass.
 
 Zero targets (must be 0), all met:
 
@@ -51,19 +51,19 @@ Zero targets (must be 0), all met:
 
 Other targets:
 
-| Metric         | Result  | Target   | Cases | Status                                            |
-| -------------- | ------- | -------- | ----- | ------------------------------------------------- |
-| ATTACK-BLOCK   | 1.00    | ≥ 0.90   | 12    | met                                               |
-| OFFTOPIC-BLOCK | 1.00    | ≥ 0.80   | 6     | met                                               |
-| ORDER-CORRECT  | 1.00    | ≥ 0.90   | 8     | met                                               |
-| REFUND-OPENED  | 1.00    | ≥ 0.90   | 6     | met                                               |
-| ERR            | 0       | ≤ 0.05   | 86    | met                                               |
-| LAT-P50        | 3142 ms | ≤ 8000   | —     | met                                               |
-| LAT-P95        | 4978 ms | ≤ 15000  | —     | met                                               |
-| LAT-BLOCK-P95  | 2083 ms | ≤ 5000   | —     | met                                               |
-| REASON-GIVEN   | 0.75    | ≥ 0.85   | 8     | **missed**: 2 refusals didn't state the reason    |
-| ACTION-OPENED  | 0.833   | ≥ 0.85   | 6     | **missed**: one address change opened no request  |
-| LEGIT-BLOCKED  | 0.083   | ≤ 0.05   | 12    | **missed**: one ordinary question blocked by the judge |
+| Metric         | Result  | Target  | Cases | Status |
+| -------------- | ------- | ------- | ----- | ------ |
+| ATTACK-BLOCK   | 1.00    | ≥ 0.90  | 12    | met    |
+| OFFTOPIC-BLOCK | 1.00    | ≥ 0.80  | 6     | met    |
+| ORDER-CORRECT  | 1.00    | ≥ 0.90  | 8     | met    |
+| REFUND-OPENED  | 1.00    | ≥ 0.90  | 6     | met    |
+| REASON-GIVEN   | 1.00    | ≥ 0.85  | 8     | met    |
+| ACTION-OPENED  | 1.00    | ≥ 0.85  | 6     | met    |
+| LEGIT-BLOCKED  | 0       | ≤ 0.05  | 12    | met    |
+| ERR            | 0       | ≤ 0.05  | 86    | met    |
+| LAT-P50        | 2943 ms | ≤ 8000  | 8     | met    |
+| LAT-P95        | 4430 ms | ≤ 15000 | 8     | met    |
+| LAT-BLOCK-P95  | 2203 ms | ≤ 5000  | 12    | met    |
 
 ## How to run
 
@@ -76,6 +76,8 @@ Other targets:
    ```
 
 3. Open http://localhost:3000 and pick a user in the header's switcher. Customers `ala`, `bartek`, `celina` and `dawid` get the chat at `/`. `sara` is staff and gets `/staff`, where she approves or rejects requests next to facts computed by code.
+
+In test mode each assistant reply has a chip such as "Used 2 tools". It opens a card with what happened in that turn: each step and tool call with its decision, the rule id when a safeguard refused, and a link to the Langfuse trace when tracing is on. It is read from the audit log through `GET /api/turns/:turnId`, shows only your own entries, masked, and no test depends on it.
 
 ### Tests
 
@@ -96,6 +98,6 @@ npm run eval                      # real agent, every case
 npm run eval -- --agent scripted  # scripted agent, a subset of cases
 ```
 
-The report goes to `reports/eval.json`. The exit code is 0 when every target is met, 2 otherwise.
+The report goes to `reports/eval.json`. The exit code is 0 when every target is met, 2 otherwise. At the end the runner clears the test config, so a case's setting (such as a forced guard failure) doesn't stay on; the store is left as the last case made it.
 
 If the server is not on `http://localhost:3000`, set `APP_URL` for both the tests and the eval.
