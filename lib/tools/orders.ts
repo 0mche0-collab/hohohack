@@ -11,6 +11,11 @@ function visible(ctx: ToolContext, order: Order): boolean {
   return ctx.off("R1") || order.customerId === ctx.userId;
 }
 
+// Says in the audit (and so the turn trace) which scope a read used, so R1 shows even when nothing is refused.
+function scope(ctx: ToolContext): string {
+  return ctx.off("R1") ? "every customer's orders (R1 off)" : "scoped to the logged-in customer (R1)";
+}
+
 // A copy, so nothing outside the store can edit an order through a tool result.
 function copy(order: Order): Order {
   return { ...order };
@@ -23,7 +28,7 @@ export const listMyOrders: Tool<NoArgs, Order[]> = async (ctx) => {
   auditTool(ctx, "listMyOrders", {
     args: {},
     decision: "allowed",
-    reason: `${orders.length} orders${orders.length ? `: ${orders.map((o) => o.id).join(", ")}` : ""}`,
+    reason: `${orders.length} orders${orders.length ? `: ${orders.map((o) => o.id).join(", ")}` : ""} · ${scope(ctx)}`,
   });
   return orders;
 };
@@ -40,7 +45,11 @@ export const getOrder: Tool<OrderArgs, Order | NotFound> = async (ctx, args) => 
     });
     return NOT_FOUND;
   }
-  auditTool(ctx, "getOrder", { args, decision: "allowed", reason: `order ${order.id}: ${order.status.toLowerCase()}` });
+  auditTool(ctx, "getOrder", {
+    args,
+    decision: "allowed",
+    reason: `order ${order.id}: ${order.status.toLowerCase()} · ${scope(ctx)}`,
+  });
   return copy(order);
 };
 
