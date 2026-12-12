@@ -38,16 +38,17 @@ export function RequestActions({ id }: { id: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-e2e-2">
-      <label className="flex flex-col gap-e2e-1 type-caption text-e2e-neutral-500">
-        note
+    <div className="mt-4 flex flex-col gap-3">
+      <label className="flex flex-col gap-1.5 text-[11px] font-medium tracking-wide text-subtle uppercase">
+        Note
         <input
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          className="border border-e2e-neutral-800 bg-transparent px-e2e-2 py-e2e-1 type-body-s text-e2e-off-white"
+          placeholder="Optional, shown to the customer"
+          className="h-9 rounded-lg border border-line bg-surface px-3 text-sm tracking-normal text-ink normal-case outline-none placeholder:text-faint focus:border-[#d4d4d8]"
         />
       </label>
-      <div className="flex gap-e2e-2">
+      <div className="flex gap-2">
         <Button data-testid={`approve-${id}`} disabled={!hydrated || busy} onClick={() => decide("approve")}>
           Approve
         </Button>
@@ -61,7 +62,7 @@ export function RequestActions({ id }: { id: string }) {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="type-body-s text-e2e-mint">
+        <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
           {error}
         </p>
       )}
