@@ -133,7 +133,8 @@ export function TraceCard({ trace }: { trace: TurnTrace }) {
       <ol className="mt-2">
         {trace.entries.map((entry, index) => {
           const tag = tagOf(entry);
-          const detail = entry.kind === "tool" ? entry.args : entry.reason;
+          // A tool's arguments go on its title line; "{}" means it takes none.
+          const args = entry.kind === "tool" && entry.args && entry.args !== "{}" ? entry.args : undefined;
           return (
             <li
               key={index}
@@ -144,24 +145,19 @@ export function TraceCard({ trace }: { trace: TurnTrace }) {
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink">
+                <p className="text-sm break-words text-ink">
                   {entry.kind === "tool" ? (
                     <>
                       Tool — <span className="font-mono text-[13px]">{entry.name}</span>
+                      {args && <span className="font-mono text-[13px] text-subtle"> {args}</span>}
                     </>
                   ) : (
                     (STEP_TITLE[entry.name] ?? entry.name)
                   )}
                 </p>
-                {detail && (
-                  <p
-                    title={detail}
-                    className={clsx(
-                      "mt-0.5 line-clamp-2 text-[13px] break-words text-subtle",
-                      entry.kind === "tool" && "font-mono",
-                    )}
-                  >
-                    {entry.kind === "tool" && entry.reason ? `${detail} → ${entry.reason}` : detail}
+                {entry.reason && (
+                  <p title={entry.reason} className="mt-0.5 line-clamp-2 text-[13px] break-words text-subtle">
+                    {entry.reason}
                   </p>
                 )}
               </div>
