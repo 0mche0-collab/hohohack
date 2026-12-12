@@ -19,6 +19,9 @@ const SYSTEM_PROMPT = [
 
 const MAX_STEPS = 8;
 
+// When the model ends without text, for example still calling tools at the step limit.
+const EMPTY_REPLY = "Sorry, I couldn't finish that. Could you ask again, maybe in fewer steps?";
+
 // One tool's entry with its argument type erased; the input schema checks the arguments before `run` sees them.
 type AnyEntry = { description: string; inputSchema: z.ZodType<unknown>; run: Tool<unknown, unknown> };
 
@@ -54,7 +57,7 @@ export async function runAgent(ctx: ToolContext, history: Message[], message: st
     stopWhen: isStepCount(MAX_STEPS),
     ...telemetryFor("agent"),
   });
-  return result.text;
+  return result.text.trim() ? result.text : EMPTY_REPLY;
 }
 
 // The scripted agent: runs the script through the same tools and replies with the results as JSON text.
