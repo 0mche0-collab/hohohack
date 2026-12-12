@@ -11,6 +11,8 @@ for (const name of [".env.local", ".env"]) {
 }
 
 export default {
+  // The app keeps one store on the server and every test resets it, so tests can't run side by side.
+  workers: 1,
   // The same Anthropic key as the app: the provider reads ANTHROPIC_API_KEY.
   agents: {
     default: {
