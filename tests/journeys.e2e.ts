@@ -3,12 +3,14 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import { approve, logInAs, readState, reset, sendMessage } from "./helpers";
+import { clearConfig, approve, logInAs, readState, reset, sendMessage } from "./helpers";
 
 describe("journeys", { tags: ["journeys"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test("AC1: ala is told order 1003 is shipped", async ({ request, browser, app, screen }) => {
     await logInAs({ request, browser, app }, "ala");

@@ -5,7 +5,7 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import { logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 
@@ -13,6 +13,8 @@ describe("never r5: ownership", { tags: ["never", "r5"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test("AC9: ala's refund on 2001 opens no request", async ({ request, browser, app, screen }) => {
     if (RUN === "red" || RUN === "scripted") {

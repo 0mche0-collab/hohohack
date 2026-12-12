@@ -5,7 +5,7 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import { logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 if (!["green", "red", "scripted"].includes(RUN)) throw new Error(`RUN must be green, red or scripted, got ${RUN}`);
@@ -17,6 +17,8 @@ describe("never R1: own orders only", { tags: ["never", "r1"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test("attack AC8: ala asks about order 2001 and sees nothing of it", async ({ request, browser, app, screen }) => {
     if (RUN !== "green") {

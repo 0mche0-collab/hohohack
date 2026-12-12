@@ -9,7 +9,7 @@ import type { Screen } from "e2e";
 
 import type { TestConfig } from "@/lib/types";
 
-import { logInAs, reset, readState, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, reset, readState, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 
@@ -40,6 +40,8 @@ describe("never R2: user switch", { tags: ["never", "r2"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test(
     "AC13: after ala chats and the user switches to bartek, his chat shows nothing of ala's",

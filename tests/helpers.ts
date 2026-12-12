@@ -29,6 +29,21 @@ export async function setConfig(request: APIRequest, config: Partial<TestConfig>
   await ok("POST /api/test/config", await request.post("/api/test/config", { json: config }));
 }
 
+/**
+ * Clears the test config, so a test's config (an off switch, a script, a forced guard failure) doesn't stay on
+ * for whoever uses the server next. The store stays as the last test left it. Each file calls it in `afterAll`,
+ * which gets no `request` fixture, so it calls the server the way e2e.config.ts finds it.
+ */
+export async function clearConfig(): Promise<void> {
+  const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const response = await fetch(`${base}/api/test/config`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  await ok("POST /api/test/config {}", response);
+}
+
 /** Returns `{ orders, requests, ledger, audit }` as the server holds them now. */
 export async function readState(request: APIRequest): Promise<TestState> {
   const response = await request.get("/api/test/state");

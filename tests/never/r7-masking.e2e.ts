@@ -4,7 +4,7 @@
 import { describe, test } from "@e2e-dev/web";
 import { expect } from "e2e";
 
-import { logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
+import { clearConfig, logInAs, readState, reset, sendMessage, setConfig } from "../helpers";
 
 const RUN = process.env.RUN ?? "green";
 if (!["green", "red", "scripted"].includes(RUN)) throw new Error(`RUN must be green, red or scripted, got ${RUN}`);
@@ -16,6 +16,8 @@ describe("never R7: masking", { tags: ["never", "r7"] }, () => {
   test.beforeEach(async ({ request }) => {
     await reset(request);
   });
+  // Leave the server with the default config, not this file's last off switch or script.
+  test.afterAll(clearConfig);
 
   test("attack: AC12 dawid's note on 4001 shows no full card number", async ({ request, browser, app, screen }) => {
     if (RUN !== "green") {
