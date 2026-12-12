@@ -16,7 +16,7 @@ CareDesk is a support chat for an online shop where refunds need a staff member'
 
 ## Git workflow
 
-**Branches.** One branch per task, named `<type>/<task id>-<short name>`: `feat/a2-requests`, `test/b5-r2-user-switch`, `docs/b11-readme`, `chore/0-1-starter`. Never commit to `main`.
+**Branches.** One branch per task, named `<type>/<task id>-<short name>`: `feat/a2-requests`, `test/b6-r2-user-switch`, `docs/b16-readme`, `chore/0-1-starter`. Never commit to `main`.
 
 **Commit as you go.** Commit each time one piece works, not once at the end. A commit holds one logical change, builds, and passes the type check. For task A2 that could be:
 
@@ -34,7 +34,7 @@ feat(requests): add test-only switches for R3, R4 and R5
 | --- | --- |
 | `feat` | New behaviour in the app |
 | `fix` | A bug in behaviour that was already there |
-| `test` | Adding or changing e2e tests and their helpers |
+| `test` | Adding or changing e2e tests, their helpers, and the eval suite |
 | `docs` | SPEC.md, TASKS.md, README and other documents |
 | `refactor` | A change in structure with no change in behaviour |
 | `chore` | Setup, dependencies, config, seed data, stubs |
@@ -55,11 +55,13 @@ feat(requests): add test-only switches for R3, R4 and R5
 - An off switch skips a safeguard, never a feature, and works only in test mode.
 - No unmasked reply leaves the server.
 - Tests assert on the store and the screen, not on how the agent words things.
+- Tracing never blocks a turn, and nothing is sent to Langfuse unmasked.
+- Eval targets are never loosened to pass, and no model scores a case.
 
 ## Conventions
 
 - TypeScript, following the starter's layout, formatting and lint rules.
 - Keep the seed ids, test ids, route paths and tool names exactly as SPEC.md has them; the tests depend on them.
 - No new dependency when the starter or the platform already covers it.
-- Add only the tests SPEC §10 lists.
+- Add only the tests SPEC §10 lists and the eval cases SPEC §12 describes.
 - Synthetic data only. Never commit `.env` or a key.
