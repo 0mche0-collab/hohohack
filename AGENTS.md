@@ -66,7 +66,7 @@ feat(requests): add test-only switches for R3, R4 and R5
 | `npm run typecheck` | Generates the route types, then type checks |
 | `npm run lint`, `npm run format` | ESLint, Prettier |
 | `npm run build` | Production build |
-| `npm run test:e2e` | The e2e tests, against the running dev server. Needs `AI_GATEWAY_API_KEY` in `.env.local` |
+| `npm run test:e2e` | The e2e tests, against the running dev server. Needs `AI_GATEWAY_API_KEY` in `.env.local` or `.env` |
 | `npm run eval` | The eval suite, against the running dev server |
 
 ## Conventions

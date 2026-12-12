@@ -29,7 +29,7 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 - One Next.js app in TypeScript, built on the `e2e-ai-chat` starter (github.com/e2e-inc/e2e-ai-chat). Keep its layout, model client and test setup.
 - The AI SDK runs the agent loop.
 - All data lives in memory in one store object held on `globalThis`, so every route sees the same instance.
-- Environment variables, in `.env.local` (never committed) with a `.env.example`:
+- Environment variables, in `.env.local` or `.env` (never committed) with a `.env.example`:
 
 | Variable | Meaning |
 | --- | --- |
