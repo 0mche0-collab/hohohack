@@ -3,7 +3,6 @@ import { Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
 import "@/styles/app.css";
 
-import { EvalNavLink } from "@/components/eval-nav-link";
 import { IconRail, Sidebar } from "@/components/nav";
 import { SafeguardBanner, SafeguardPanel } from "@/components/safeguards";
 import { SiteHeader } from "@/components/site-header";
@@ -36,13 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           <div className="flex min-h-0 flex-1">
             <IconRail />
-            <Sidebar
-              testPages={
-                <Suspense fallback={null}>
-                  <EvalNavLink />
-                </Suspense>
-              }
-            >
+            <Sidebar>
               <Suspense fallback={null}>
                 <SafeguardPanel />
               </Suspense>
