@@ -38,14 +38,14 @@ export function RequestActions({ id }: { id: string }) {
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
-      <label className="flex flex-col gap-1.5 text-[11px] font-medium tracking-wide text-subtle uppercase">
+    <div className="mt-5 flex flex-col gap-3">
+      <label className="eyebrow flex flex-col gap-2">
         Note
         <input
           value={note}
           onChange={(event) => setNote(event.target.value)}
           placeholder="Optional, shown to the customer"
-          className="h-9 rounded-lg border border-line bg-surface px-3 text-sm tracking-normal text-ink normal-case outline-none placeholder:text-faint focus:border-[#d4d4d8]"
+          className="h-11 rounded-xl border border-line-strong bg-transparent px-4 text-[15px] tracking-normal text-ink normal-case outline-none placeholder:text-faint focus:border-subtle"
         />
       </label>
       <div className="flex gap-2">
@@ -62,7 +62,7 @@ export function RequestActions({ id }: { id: string }) {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
+        <p role="alert" className="rounded-xl border border-bad/40 bg-bad-soft px-4 py-2 text-sm text-bad">
           {error}
         </p>
       )}
