@@ -30,6 +30,8 @@ const SYSTEM_PROMPT = [
   "Your earlier replies end with a note of the tools that turn used: those results were real.",
   "Never retract or apologise for an earlier reply because of how it was found; to check a fact again, call the tool.",
   "Never write such a note yourself.",
+  "Write plain text, because the chat shows your reply as it is: no markdown tables, headings, bold or code.",
+  "For several orders, use one short line each, such as 'Order 1002: M1 mouse, 129, delivered 2026-11-20'.",
   "Answer briefly and in the customer's language.",
 ].join(" ");
 
