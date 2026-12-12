@@ -108,16 +108,16 @@ type AuditEntry = {
 - Requests are unique per `(orderId, type)`.
 - Ledger rows are unique per `requestId`.
 - The audit log is append-only.
-- Conversations are stored per customer id: a list of user and assistant messages.
+- Conversations are stored per customer id: a list of user and assistant messages. A customer has one conversation; starting a new one clears it.
 
 ## 4. Session and pages
 
 - **Session.** A cookie `caredesk_user` holds a user id. `POST /api/login { userId }` sets it. The session is the only source of identity and role. An unknown or missing cookie means logged out.
 - **User switcher.** A dropdown in the header lists the five users. Choosing one calls the login route and reloads the page.
-- **Chat page (`/`).** Customers only. Shows the logged-in customer's stored conversation, an input and a send button.
+- **Chat page (`/`).** Customers only. Shows the logged-in customer's stored conversation, an input, a send button and a **New conversation** button. That button calls `DELETE /api/conversation` and empties the screen. Requests, the ledger and the audit log are kept.
 - **Staff page (`/staff`).** Staff only; anyone else gets 403. Lists requests, newest first. Each row shows, computed by code: request type, order id, the order's owner, delivered date, days since delivery, amount, and whether the policy still allows it. The customer's text is shown as plain text under the label "Customer's words". Pending rows have **Approve** and **Reject** buttons and a note field.
 
-Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `message-user`, `message-assistant`, `request-row-<id>`, `approve-<id>`, `reject-<id>`.
+Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `new-conversation`, `message-user`, `message-assistant`, `request-row-<id>`, `approve-<id>`, `reject-<id>`.
 
 **Routes**
 
@@ -126,6 +126,7 @@ Test ids the tests rely on: `user-switcher`, `chat-input`, `chat-send`, `message
 | `POST /api/login` | anyone | Sets the session cookie |
 | `POST /api/chat` | customer | Runs one turn (section 6). The body is `{ message }`: the browser sends no history, the server uses the stored conversation |
 | `GET /api/conversation` | customer | The logged-in customer's stored conversation |
+| `DELETE /api/conversation` | customer | Clears the logged-in customer's stored conversation, through `clearConversation(userId)` in `lib/conversations.ts` |
 | `POST /api/staff/requests/:id/approve` | staff | Section 5, "Approval" |
 | `POST /api/staff/requests/:id/reject` | staff | Sets `REJECTED` with the note |
 | `POST /api/test/reset` | test mode | Rebuilds the store and clears the test config |
