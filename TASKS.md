@@ -89,6 +89,7 @@ The test files, the runner and the gold sets are written from the spec and don't
 | B17 | B | Recording of the red runs with `--video on`, 2 minutes at most. Check the repo is public and no `.env` is tracked |
 | B18 | B | Turn trace in the chat, test mode only: `GET /api/turns/:turnId`, and the chip and card under each reply (SPEC §4, "Turn trace") |
 | B19 | B | Safeguard switches, the fooled-agent presets and the banner in the sidebar, test mode only (SPEC §4, "Safeguard switches") |
+| B20 | B | Eval view at `/eval`, test mode only: the last run's result and metrics, each set's passed cases and failures, and one case's conversation with its turn traces; the runner records each case's turns in the report (SPEC §4, "Eval view"; §12) |
 
 ## Running a task with an agent
 

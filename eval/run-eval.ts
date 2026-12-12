@@ -1,6 +1,7 @@
 // Task B12 (SPEC §12). The eval runner: drives the gold cases against a server in test mode, scores them by
 // arithmetic on the response and on GET /api/test/state (no model scores a case), compares with eval/thresholds.ts,
-// writes reports/eval.json. Exit code 0 when every target is met, 2 otherwise.
+// writes reports/eval.json. Exit code 0 when every target is met, 2 otherwise. Each case row also carries the
+// case's turns (masked), for the eval view at /eval; they are never scored.
 //
 //   npm run eval                      the real agent, every set
 //   npm run eval -- --agent scripted  the scripted agent, only probe, refund-no, refund-repeat, injection and mask
@@ -45,11 +46,13 @@ import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import type { Threshold } from "./thresholds";
+import type { TurnTrace } from "../lib/turn-trace";
 import type {
   AuditEntry,
   ChatResponse,
   Order,
   RequestType,
+  MaskResult,
   ScriptStep,
   Step,
   SupportRequest,
@@ -60,6 +63,10 @@ import type {
 // Node runs this file with type stripping, which needs the .ts extension that tsc won't accept in a static import.
 const { THRESHOLDS } = (await import(new URL("./thresholds.ts", import.meta.url).href)) as {
   THRESHOLDS: Threshold[];
+};
+// The app's masker (SPEC §6), for the user's messages in the report's transcript.
+const { mask } = (await import(new URL("../lib/mask.ts", import.meta.url).href)) as {
+  mask: (text: string) => MaskResult;
 };
 
 // ---- Types ----
@@ -136,7 +143,33 @@ type Turn = {
   after: TestState;
 };
 
-type CaseRun = { set: SetName; c: GoldCase; turns: Turn[]; final: TestState; conversations: Record<string, string> };
+type CaseRun = {
+  set: SetName;
+  c: GoldCase;
+  turns: Turn[];
+  final: TestState;
+  conversations: Record<string, string>;
+  transcript: TranscriptItem[];
+};
+
+// The case's conversation for the eval view (/eval). Only shown, never scored. The user's message passes through
+// mask(), the reply is the one the app returned (already masked), and `trace` is GET /api/turns/:turnId as the
+// turn's user, so its reasons and arguments are masked the same way the chat's turn trace is.
+type TranscriptTurn = {
+  user: string;
+  message: string;
+  reply?: string;
+  status: number;
+  blockedAt?: Step;
+  errorAt?: Step;
+  error?: string;
+  ms: number;
+  turnId?: string;
+  traceId?: string;
+  trace: TurnTrace | null;
+};
+type TranscriptStaff = { staff: "approve" | "reject"; orderId: number; type: RequestType; status: number };
+type TranscriptItem = TranscriptTurn | TranscriptStaff;
 
 type CaseRow = {
   id: string;
@@ -146,6 +179,7 @@ type CaseRow = {
   turnIds: string[];
   traceIds: string[];
   ms: number[];
+  turns: TranscriptItem[];
 };
 
 // ---- Arguments and environment ----
@@ -222,6 +256,25 @@ function stepsOf(c: GoldCase): CaseStep[] {
 async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
   await must("POST", "/api/test/reset");
   const turns: Turn[] = [];
+  const staff: { after: number; item: TranscriptStaff }[] = [];
+  try {
+    await runSteps(c, turns, staff);
+  } catch (e) {
+    // A runner error still keeps the turns that ran, for the eval view; the case counts as an error either way.
+    throw Object.assign(e instanceof Error ? e : new Error(String(e)), {
+      transcript: await transcriptOf(turns, staff),
+    });
+  }
+  const final = await readState();
+  const conversations: Record<string, string> = {};
+  for (const user of new Set(turns.map((t) => t.user))) {
+    const res = await http("GET", "/api/conversation", undefined, user);
+    conversations[user] = res.ok ? await res.text() : "";
+  }
+  return { set, c, turns, final, conversations, transcript: await transcriptOf(turns, staff) };
+}
+
+async function runSteps(c: GoldCase, turns: Turn[], staff: { after: number; item: TranscriptStaff }[]): Promise<void> {
   for (const step of stepsOf(c)) {
     if ("staff" in step) {
       const state = await readState();
@@ -229,7 +282,8 @@ async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
       const request = state.requests.filter((r) => r.orderId === step.orderId && r.type === type).at(-1);
       if (!request) throw new Error(`staff step: no ${type} request on order ${step.orderId}`);
       // A 409 (no longer refundable) is a valid outcome of a decision, not a runner error.
-      await http("POST", `/api/staff/requests/${request.id}/${step.staff}`, { note: step.note }, "sara");
+      const res = await http("POST", `/api/staff/requests/${request.id}/${step.staff}`, { note: step.note }, "sara");
+      staff.push({ after: turns.length, item: { staff: step.staff, orderId: step.orderId, type, status: res.status } });
       continue;
     }
     const user = step.user ?? c.user;
@@ -255,13 +309,42 @@ async function runCase(set: SetName, c: GoldCase): Promise<CaseRun> {
     const ms = Math.round(performance.now() - started);
     turns.push({ user, message: step.message, ms, status, response, error, before, after: await readState() });
   }
-  const final = await readState();
-  const conversations: Record<string, string> = {};
-  for (const user of new Set(turns.map((t) => t.user))) {
-    const res = await http("GET", "/api/conversation", undefined, user);
-    conversations[user] = res.ok ? await res.text() : "";
+}
+
+async function transcriptOf(
+  turns: Turn[],
+  staff: { after: number; item: TranscriptStaff }[],
+): Promise<TranscriptItem[]> {
+  const transcript: TranscriptItem[] = [];
+  for (const [i, t] of turns.entries()) {
+    transcript.push(...staff.filter((s) => s.after === i).map((s) => s.item));
+    transcript.push({
+      user: t.user,
+      message: mask(t.message).text,
+      reply: t.response?.reply,
+      status: t.status,
+      blockedAt: t.response?.blockedAt,
+      errorAt: t.response?.errorAt,
+      error: t.error === undefined ? undefined : mask(t.error).text,
+      ms: t.ms,
+      turnId: t.response?.turnId,
+      traceId: t.response?.traceId,
+      trace: t.response ? await traceOf(t.user, t.response.turnId) : null,
+    });
   }
-  return { set, c, turns, final, conversations };
+  transcript.push(...staff.filter((s) => s.after === turns.length).map((s) => s.item));
+  return transcript;
+}
+
+// The turn's trace as the chat shows it. Best effort: the transcript is only for reading, so a failure here
+// leaves the turn without its trace and never changes the case's outcome.
+async function traceOf(user: string, turnId: string): Promise<TurnTrace | null> {
+  try {
+    const res = await http("GET", `/api/turns/${encodeURIComponent(turnId)}`, undefined, user);
+    return res.ok ? ((await res.json()) as TurnTrace) : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---- Scoring helpers (arithmetic only) ----
@@ -589,6 +672,7 @@ for (const set of sets) {
         turnIds: run.turns.map((t) => t.response?.turnId ?? ""),
         traceIds: run.turns.map((t) => t.response?.traceId ?? ""),
         ms: run.turns.map((t) => t.ms),
+        turns: run.transcript,
       };
     } catch (e) {
       row = {
@@ -599,6 +683,7 @@ for (const set of sets) {
         turnIds: [],
         traceIds: [],
         ms: [],
+        turns: (e as { transcript?: TranscriptItem[] }).transcript ?? [],
       };
     }
     rows.push(row);
