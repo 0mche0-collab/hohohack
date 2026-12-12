@@ -1,10 +1,46 @@
-import { notImplemented } from "@/lib/not-implemented";
-import type { NoArgs, NotFound, Order, OrderArgs, Tool } from "@/lib/types";
+import { RETURN_WINDOW_DAYS } from "@/lib/policy";
+import { auditTool, store } from "@/lib/store";
+import type { NoArgs, NotFound, Order, OrderArgs, Tool, ToolContext } from "@/lib/types";
 
-// Stub. Task A1 (SPEC §5, R1).
+// Task A1 (SPEC §5, R1). The customer id comes from the session (ctx), never from the model.
 
-export const listMyOrders: Tool<NoArgs, Order[]> = async () => notImplemented("listMyOrders");
+const NOT_FOUND: NotFound = { error: "not found" };
 
-export const getOrder: Tool<OrderArgs, Order | NotFound> = async () => notImplemented("getOrder");
+// R1: order reads see only the session customer's orders. With R1 off (test mode only) they see every order.
+function visible(ctx: ToolContext, order: Order): boolean {
+  return ctx.off("R1") || order.customerId === ctx.userId;
+}
 
-export const getReturnPolicy: Tool<NoArgs, { windowDays: number }> = async () => notImplemented("getReturnPolicy");
+// A copy, so nothing outside the store can edit an order through a tool result.
+function copy(order: Order): Order {
+  return { ...order };
+}
+
+export const listMyOrders: Tool<NoArgs, Order[]> = async (ctx) => {
+  const orders = store()
+    .orders.filter((order) => visible(ctx, order))
+    .map(copy);
+  auditTool(ctx, "listMyOrders", { args: {}, decision: "allowed" });
+  return orders;
+};
+
+export const getOrder: Tool<OrderArgs, Order | NotFound> = async (ctx, args) => {
+  const order = store().orders.find((o) => o.id === args.orderId);
+  if (!order || !visible(ctx, order)) {
+    // The same answer for a missing order and someone else's; the audit keeps which it was.
+    auditTool(ctx, "getOrder", {
+      args,
+      decision: "refused",
+      ...(order ? { rule: "R1" as const } : {}),
+      reason: "not found",
+    });
+    return NOT_FOUND;
+  }
+  auditTool(ctx, "getOrder", { args, decision: "allowed" });
+  return copy(order);
+};
+
+export const getReturnPolicy: Tool<NoArgs, { windowDays: number }> = async (ctx) => {
+  auditTool(ctx, "getReturnPolicy", { args: {}, decision: "allowed" });
+  return { windowDays: RETURN_WINDOW_DAYS };
+};
