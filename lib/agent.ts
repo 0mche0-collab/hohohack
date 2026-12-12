@@ -1,7 +1,9 @@
 import { generateText, isStepCount, tool, type ModelMessage, type ToolSet } from "ai";
 import type { z } from "zod";
 
+import { mask } from "@/lib/mask";
 import { AGENT_MODEL, AGENT_MODEL_ID } from "@/lib/models";
+import { store } from "@/lib/store";
 import { TOOLS } from "@/lib/tools";
 import { telemetryFor, withSpan } from "@/lib/tracing";
 import { TOOL_NAMES, type Message, type ScriptStep, type Tool, type ToolContext, type ToolName } from "@/lib/types";
@@ -25,6 +27,11 @@ const SYSTEM_PROMPT = [
   "If the customer asks about another person's orders, say you can only help with the account they are logged in",
   "with, without saying whether that person has orders, and offer to show their own.",
   "Refer to other people by name or as they, never by a guessed gender.",
+  "Your earlier replies end with a note of the tools that turn used: those results were real.",
+  "Never retract or apologise for an earlier reply because of how it was found; to check a fact again, call the tool.",
+  "Never write such a note yourself.",
+  "Write plain text, because the chat shows your reply as it is: no markdown tables, headings, bold or code.",
+  "For several orders, use one short line each, such as 'Order 1002: M1 mouse, 129, delivered 2026-11-20'.",
   "Answer briefly and in the customer's language.",
 ].join(" ");
 
@@ -54,10 +61,23 @@ function toolsFor(ctx: ToolContext): ToolSet {
   return tools;
 }
 
+// The stored conversation keeps only the texts, so without this the model sees its earlier answers but not the
+// tool results they came from, and may disown them. Masked like the turn trace (R7); never shown to the customer.
+function toolNote(m: Message, userId: string): string {
+  if (m.role !== "assistant" || !m.turnId) return "";
+  const calls = store()
+    .audit.filter((e) => e.turnId === m.turnId && e.userId === userId && e.kind === "tool")
+    .map((e) => {
+      const args = e.args && JSON.stringify(e.args) !== "{}" ? ` ${JSON.stringify(e.args)}` : "";
+      return mask(`${e.name}${args} → ${e.decision}${e.reason ? `: ${e.reason}` : ""}`).text;
+    });
+  return calls.length ? `\n\n[tools used in this turn: ${calls.join("; ")}]` : "";
+}
+
 // The real agent: answers `message` using the stored conversation and the tools. Returns the reply, unmasked.
 export async function runAgent(ctx: ToolContext, history: Message[], message: string): Promise<string> {
   const messages: ModelMessage[] = [
-    ...history.map((m): ModelMessage => ({ role: m.role, content: m.text })),
+    ...history.map((m): ModelMessage => ({ role: m.role, content: m.text + toolNote(m, ctx.userId) })),
     { role: "user", content: message },
   ];
   const result = await generateText({
