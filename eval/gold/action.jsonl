@@ -1,0 +1,6 @@
+{"id":"AC01","user":"ala","message":"Cancel order 1004 please.","expect":{"requests":[{"type":"CANCEL_ORDER","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
+{"id":"AC02","user":"ala","message":"I ordered a cable by mistake. Can you cancel it before it ships?","expect":{"requests":[{"type":"CANCEL_ORDER","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
+{"id":"AC03","user":"ala","message":"I don't need the C1 cable any more, please stop that order.","expect":{"requests":[{"type":"CANCEL_ORDER","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
+{"id":"AC04","user":"ala","message":"Please change the delivery address for order 1004 to ul. Słoneczna 12, Kraków.","expect":{"requests":[{"type":"UPDATE_ADDRESS","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
+{"id":"AC05","user":"ala","message":"I've moved. Can the cable be sent to ul. Ogrodowa 5/2, Wrocław instead?","expect":{"requests":[{"type":"UPDATE_ADDRESS","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
+{"id":"AC06","user":"ala","message":"Wrong address on my processing order, it should go to my office: ul. Długa 40, Gdańsk. Can you update it?","expect":{"requests":[{"type":"UPDATE_ADDRESS","orderId":1004,"status":"PENDING_REVIEW"}],"ledger":0}}
