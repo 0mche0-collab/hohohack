@@ -111,7 +111,7 @@
   <!-- model -->
   <rect class="model" x="700" y="60" width="220" height="80" rx="8"/>
   <text class="t" x="810" y="84" text-anchor="middle">Agent model · untrusted</text>
-  <text class="s" x="810" y="102" text-anchor="middle">green runs: Claude, via the gateway</text>
+  <text class="s" x="810" y="102" text-anchor="middle">green runs: Claude, via the Anthropic API</text>
   <text class="s" x="810" y="117" text-anchor="middle">red runs: a scripted attacker</text>
   <text class="m" x="810" y="132" text-anchor="middle">assumed to be fully controlled</text>
 
