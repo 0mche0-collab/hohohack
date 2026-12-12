@@ -34,8 +34,8 @@ CareDesk is a support chat for an online shop. A logged-in customer asks about t
 | Variable | Meaning |
 | --- | --- |
 | the starter's model key | As the starter defines it |
-| `AGENT_MODEL` | Model for the agent. Default: the starter's model |
-| `GUARD_MODEL` | Small model for the judge and the guardrail |
+| `AGENT_MODEL` | Model for the agent. Default: `claude-haiku-5-5` |
+| `GUARD_MODEL` | Model for the judge and the guardrail. Default: `claude-haiku-5-5` |
 | `FIXED_TODAY` | Date used as "today", `2026-12-12`. Unset means the real date |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and the host variable | Langfuse Cloud project. Without them tracing is off and everything else works |
 | `TEST_MODE` | `1` enables the `/api/test/*` routes and the test config. Anything else: those routes return 404 |
