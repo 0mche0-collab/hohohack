@@ -378,9 +378,14 @@ function AssistantReply({ line, showTrace }: { line: Line; showTrace: boolean })
           <span className="chip bg-accent-soft text-accent">Support</span>
         )}
       </div>
-      <p data-testid="message-assistant" className="pl-12 text-[15px] leading-relaxed whitespace-pre-wrap text-ink">
-        <Rich text={line.text} />
-      </p>
+      <div className="pl-12">
+        <p
+          data-testid="message-assistant"
+          className="w-fit max-w-full rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 text-[15px] leading-relaxed whitespace-pre-wrap text-ink shadow-[0_2px_10px_rgb(70_52_30/0.05)]"
+        >
+          <Rich text={line.text} />
+        </p>
+      </div>
       {trace && open && <TraceCard trace={trace} />}
     </>
   );
